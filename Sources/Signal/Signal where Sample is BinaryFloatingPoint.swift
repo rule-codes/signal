@@ -138,26 +138,75 @@ extension Signal where Sample: BinaryFloatingPoint {
         return Sample((sum / Double(storage.count)).squareRoot())
     }
 
-    /// The signal giving way under `key`: `key` followed as `followed(attack:release:)` does, and every channel at
-    /// each tick turned down by `depth` decibels times the share the follower has reached of `full`, at most all of
-    /// it: gain 10^(−depth × min(1, level / full) / 20). Where the key is silent nothing changes; where its
-    /// follower is at `full` or over, the signal is `depth` dB down. A `full` of zero or less ducks by the whole
-    /// depth throughout. Fails with `.rate` or `.count` unless the key has the signal's rate and length; its
-    /// channels may differ.
+    /// The signal giving way under `key`: at each tick the share of `full` the key's level reaches, at most all of
+    /// it, min(1, level / full), followed from none by a smoother that rises toward it within `attack` seconds and
+    /// falls within `release` seconds, and every channel turned down by `depth` decibels times that share: gain
+    /// 10^(−depth × share / 20). Where the key is silent nothing changes; where it stays at `full` or over, the
+    /// signal comes to `depth` dB down over the attack. A `full` of zero or less ducks by the whole depth
+    /// throughout. Fails with `.rate` or `.count` unless the key has the signal's rate and length; its channels may
+    /// differ.
+    ///
+    /// The key's level at a tick is the loudest it is, over its channels, from `hold` seconds before the tick to
+    /// `ahead` seconds after it: with `ahead` the signal starts to give way before the key sounds, and with `hold`
+    /// it stays down through a pause in the key shorter than that. With neither it is the key's own at the tick.
     @inlinable
     public func ducked(
         under key: Self,
         depth: Decibel,
         full: Sample,
         attack: Rational,
-        release: Rational
+        release: Rational,
+        ahead: Rational = .zero,
+        hold: Rational = .zero
     ) throws(Error) -> Self {
         guard key.rate == rate else { throw .rate }
         guard key.long == long else { throw .count }
-        let gains = key.followed(attack: attack, release: release).storage.map { level -> Sample in
-            let share = full > 0 ? Swift.min(1, level / full) : 1
+        let rise = step(over: attack)
+        let fall = step(over: release)
+        var share: Sample = 0
+        let gains = key.loudest(back: ticks(in: hold), ahead: ticks(in: ahead)).map { highest -> Sample in
+            guard full > 0 else { return Sample(Self.power(10, -Double(depth.value) / 20)) }
+            let target = Swift.min(1, highest / full)
+            share += (target - share) * (target > share ? rise : fall)
             return Sample(Self.power(10, -Double(depth.value) * Double(share) / 20))
         }
         return Self(rate: rate, wide: wide, storage: storage.indices.map { storage[$0] * gains[$0 / wide] })
+    }
+
+    /// The ticks of the signal's rate in `seconds`, the nearest whole number; none for no time or less.
+    @inlinable
+    internal func ticks(in seconds: Rational) -> Int {
+        let ticks = seconds.approximation(as: Double.self) * rate.frequency.approximation(as: Double.self)
+        return ticks > 0 ? Int(ticks.rounded()) : 0
+    }
+
+    /// At each tick the largest magnitude over the channels and over the ticks from `back` before it to `ahead`
+    /// after it, those inside the signal: one pass, each tick taken in and let go once.
+    @inlinable
+    internal func loudest(back: Int, ahead: Int) -> [Sample] {
+        let magnitudes = stride(from: 0, to: storage.count, by: wide).map { start -> Sample in
+            storage[start..<start + wide].reduce(0) { Swift.max($0, Swift.abs($1)) }
+        }
+        // The ticks that may yet be the loudest, their magnitudes falling from `first` on.
+        var window: [Int] = []
+        var first = 0
+        var next = 0
+        return magnitudes.indices.map { tick in
+            while next < magnitudes.count, next <= tick + ahead {
+                while window.count > first, let last = window.last, magnitudes[last] <= magnitudes[next] {
+                    window.removeLast()
+                }
+                window.append(next)
+                next += 1
+            }
+            while window[first] < tick - back {
+                first += 1
+            }
+            if first > 4_096, first * 2 > window.count {
+                window.removeFirst(first)
+                first = 0
+            }
+            return magnitudes[window[first]]
+        }
     }
 }

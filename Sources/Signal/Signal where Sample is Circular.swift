@@ -117,13 +117,35 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
     ///
     /// With a voice as this signal and music as the other, between 300 and 3400 cycles a second, a low number
     /// is an instant where the music covers the voice.
-    public func level(over other: Self, from low: Sample, to high: Sample, every hop: Cardinal, floor: Decibel = -70) -> [Decibel?] {
+    ///
+    /// With `within`, a stretch where this signal's band lies more than that under its own typical level, the
+    /// median of its stretches over `floor`, is nil as well: the tail of a word and a breath are quiet by
+    /// themselves, and nothing covers them.
+    public func level(
+        over other: Self,
+        from low: Sample,
+        to high: Sample,
+        every hop: Cardinal,
+        floor: Decibel = -70,
+        within: Decibel? = nil
+    ) -> [Decibel?] {
         precondition(rate == other.rate, "two signals are compared at one rate")
-        let mine = band(from: low, to: high).levels(every: hop)
-        let theirs = other.band(from: low, to: high).levels(every: hop)
-        let least = floor.amplitude
+        // WHY: only the first channel is compared, so only it is filtered.
+        func first(_ signal: Self) -> Self {
+            guard signal.channels > 1, let alone = try? Self(rate: signal.rate, channels: [signal.channel(0)]) else { return signal }
+            return alone
+        }
+        let mine = first(self).band(from: low, to: high).levels(every: hop)
+        let theirs = first(other).band(from: low, to: high).levels(every: hop)
+        var least = floor.amplitude
+        let own = least
+        if let within {
+            let sounding = mine.channel(0).filter { $0 > own }.sorted()
+            if !sounding.isEmpty { least = Swift.max(least, sounding[sounding.count / 2] / within.amplitude) }
+        }
+        let quiet = least
         return Swift.zip(mine.channel(0), theirs.channel(0)).map { a, b in
-            guard a > least, b > least else { return nil }
+            guard a > quiet, b > own else { return nil }
             return Decibel(Sample(20 * Double.math.log10(Double(a / b))))
         }
     }

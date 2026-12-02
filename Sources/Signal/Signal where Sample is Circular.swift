@@ -99,3 +99,32 @@ extension Signal {
     @usableFromInline
     internal static func sine(_ phase: Double) -> Double { Waveform.sine.value(at: phase) }
 }
+
+extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
+    /// The signal between `low` and `high` cycles a second: through `filtered(_:damping:cutoff:)` as a high-pass at
+    /// `low` and then as a low-pass at `high`, both at a damping of √2, which does not ring. Each edge falls by
+    /// 12 dB an octave, so what lies near an edge is let through in part. `high` stays below about a sixth of the
+    /// rate, where the filter is stable.
+    public func band(from low: Sample, to high: Sample) -> Self {
+        let damping = Sample(2).squareRoot()
+        return filtered(.high, damping: damping, cutoff: { _ in low }).filtered(.low, damping: damping, cutoff: { _ in high })
+    }
+
+    /// How far this signal lies over `other` between `low` and `high` cycles a second, every `hop` ticks: the level
+    /// of this signal's band less that of the other's, in decibels, for each stretch both have, from the start.
+    /// A stretch where either band lies under `floor`, full scale at 1 being 0 dB, is nil: nothing is there to
+    /// compare. Both signals must be at one rate.
+    ///
+    /// With a voice as this signal and music as the other, between 300 and 3400 cycles a second, a low number
+    /// is an instant where the music covers the voice.
+    public func level(over other: Self, from low: Sample, to high: Sample, every hop: Cardinal, floor: Decibel = -70) -> [Decibel?] {
+        precondition(rate == other.rate, "two signals are compared at one rate")
+        let mine = band(from: low, to: high).levels(every: hop)
+        let theirs = other.band(from: low, to: high).levels(every: hop)
+        let least = floor.amplitude
+        return Swift.zip(mine.channel(0), theirs.channel(0)).map { a, b in
+            guard a > least, b > least else { return nil }
+            return Decibel(Sample(20 * Double.math.log10(Double(a / b))))
+        }
+    }
+}

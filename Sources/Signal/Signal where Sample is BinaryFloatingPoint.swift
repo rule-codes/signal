@@ -181,13 +181,13 @@ extension Signal where Sample: BinaryFloatingPoint {
     }
 
     /// At each tick the largest magnitude over the channels and over the ticks from `back` before it to `ahead`
-    /// after it, those inside the signal: one pass, each tick taken in and let go once.
+    /// after it, those inside the signal: one pass, each tick taken in and let go once. The window holds the
+    /// ticks that may yet be the loudest, their magnitudes falling from `first` on.
     @inlinable
     internal func loudest(back: Int, ahead: Int) -> [Sample] {
         let magnitudes = stride(from: 0, to: storage.count, by: wide).map { start -> Sample in
             storage[start..<start + wide].reduce(0) { Swift.max($0, Swift.abs($1)) }
         }
-        // The ticks that may yet be the loudest, their magnitudes falling from `first` on.
         var window: [Int] = []
         var first = 0
         var next = 0

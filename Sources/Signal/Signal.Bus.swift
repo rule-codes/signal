@@ -35,7 +35,7 @@ extension Signal.Bus {
         guard first < last else { return }
         let toLeft = gain.value * pan.gains.left.value
         let toRight = gain.value * pan.gains.right.value
-        for index in first..<last {
+        (first..<last).forEach { index in
             left[start + index] += toLeft * samples[index]
             right[start + index] += toRight * samples[index]
         }

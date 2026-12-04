@@ -132,8 +132,8 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         precondition(rate == other.rate, "two signals are compared at one rate")
         // WHY: only the first channel is compared, so only it is filtered.
         func first(_ signal: Self) -> Self {
-            guard signal.channels > 1, let alone = try? Self(rate: signal.rate, channels: [signal.channel(0)]) else { return signal }
-            return alone
+            guard signal.channels > 1 else { return signal }
+            return Self(rate: signal.rate, wide: 1, storage: signal.channel(0))
         }
         let mine = first(self).band(from: low, to: high).levels(every: hop)
         let theirs = first(other).band(from: low, to: high).levels(every: hop)

@@ -78,7 +78,7 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         hop: Cardinal
     ) -> Chroma {
         var powers: [Pitch.Class: Sample] = [:]
-        Pitch.Class.allCases.forEach { `class` in
+        for `class` in Pitch.Class.allCases {
             powers[`class`] = octaves.reduce(Sample.zero) { sum, octave in
                 sum + power(at: Sample(Pitch(`class`, octave: octave).frequency(in: tuning).underlying), window: window, hop: hop)
             }

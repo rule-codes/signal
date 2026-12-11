@@ -1,18 +1,8 @@
 internal import Sample
 
-/// swift-sample's namespace, named apart from the signal's `Sample` parameter.
 internal typealias Statistics = Sample
 
 extension Signal.Spectrum where Sample: Sendable {
-    /// The partials of a stiff string with fundamental near `fundamental`, located up to `top`.
-    ///
-    /// Partial n is looked for at n times a ratio: the last clear partial's frequency over its number, or, once
-    /// three partials are clear (the fundamental given counting as the first), √(a + c n²) of the least-squares line
-    /// (f / m)² = a + c m² through the clear partials m, with c at least zero, so the series follows a stiff string's
-    /// stretch. The search runs ±¼ fundamental around that guess; the loudest bin there, moved between bins by a
-    /// parabola through it and its neighbours when they bend down, is the partial, and it is clear when it stands
-    /// 10 dB over the median (the upper of the two middle ones for an even count) of the bins ±½ fundamental around
-    /// the guess. A partial that is not clear is put at the guess. The search ends at the first guess above `top` or past the last bin.
     public func series(fundamental: Sample, through top: Sample) -> Series {
         let width = frequency(of: 1)
         var found: [Sample] = []
@@ -69,7 +59,6 @@ extension Signal.Spectrum where Sample: Sendable {
         return (Sample(line.a.squareRoot()), Sample(line.c / line.a))
     }
 
-    /// The line (f / m)² = a + c m² through the partials by least squares, with c at least zero.
     @usableFromInline
     internal static func line(through partials: [(number: Int, frequency: Sample)]) -> (a: Double, c: Double)? {
         let points = partials.map { partial in

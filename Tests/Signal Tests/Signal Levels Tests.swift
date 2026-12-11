@@ -5,8 +5,6 @@ import Testing
 extension `Signal Tests` {
     @Suite
     struct Levels {
-        /// A second of a full-scale square, a second and a half of silence, then half a second of the square, at 1000
-        /// ticks a second on two channels.
         static func sound() throws -> Signal<Float> {
             let ticks = [Float](repeating: 0.5, count: 1000) + [Float](repeating: 0, count: 1500) + [Float](repeating: -0.5, count: 500)
             return try Signal(rate: Rate(Integer(1000)), channels: [ticks, ticks])

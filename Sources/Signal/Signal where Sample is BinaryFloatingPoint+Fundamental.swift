@@ -1,13 +1,4 @@
 extension Signal where Sample: BinaryFloatingPoint {
-    /// The frequency the signal repeats at, found near `guess`, in cycles per the unit the rate is per; `nil` when
-    /// the signal is too short to tell.
-    ///
-    /// The channels are averaged at each tick and the mean over all ticks is taken away. With g = ⌊rate / guess⌋
-    /// ticks, the likeness at a lag is the sum over the first n − 2g ticks of x[i] × x[i + lag]. The lag of most
-    /// likeness from ⌊g(1 − within)⌋ to ⌊g(1 + within)⌋, the first of equals, moved by a parabola through its
-    /// neighbours when they bend down, is the period. A sound without its fundamental still repeats at it. `nil` for
-    /// a guess of zero or less, a `within` not strictly between zero and one, lags that would start below two, or a
-    /// signal of 2g ticks or fewer.
     public func fundamental(near guess: Sample, within: Sample = 0.06) -> Sample? {
         let hertz = rate.frequency.approximation(as: Double.self)
         let share = Double(within)

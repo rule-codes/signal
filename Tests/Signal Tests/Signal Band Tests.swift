@@ -6,7 +6,6 @@ import Testing
 extension `Signal Tests` {
     @Suite
     struct Band {
-        /// A second of a sine of `frequency` cycles a second at `amplitude`, at 48000 ticks a second.
         static func tone(_ frequency: Double, _ amplitude: Double) throws -> Signal<Double> {
             let ticks = (0..<48000).map { amplitude * sin(2 * Double.pi * frequency * Double($0) / 48000) }
             return try Signal(rate: Rate(Integer(48000)), channels: [ticks])

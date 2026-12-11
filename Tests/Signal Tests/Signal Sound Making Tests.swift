@@ -5,7 +5,6 @@ import Signal
 import Testing
 
 extension `Signal Tests` {
-    /// A seeded generator for the tests: SplitMix64.
     struct Seeded: RandomNumberGenerator {
         var state: UInt64
 
@@ -69,7 +68,6 @@ extension `Signal Tests` {
             let partial = Signal<Double>.Partial(frequency: 250, amplitude: 1, decay: 0.1)
             let tone = Signal<Double>.tone([partial], attack: 0.004, rate: rate, count: 400)
             let samples = tone.channel(0)
-            // At 250 cycles a second and 1000 ticks a second the sine peaks at ticks 1, 5, 9, …
             #expect(abs(samples[1] - 0.25 * Double.exp(-0.001 / 0.1)) < 1e-12)
             #expect(abs(samples[101] - Double.exp(-0.101 / 0.1)) < 1e-12)
         }

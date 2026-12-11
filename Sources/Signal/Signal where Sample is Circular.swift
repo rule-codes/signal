@@ -3,10 +3,6 @@ internal import Numeric
 internal import Waveform
 
 extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
-    /// The signal through a Chamberlin state-variable filter, each channel on its own from rest: per tick, with
-    /// f = 2 sin(π × cutoff / rate), low += f × band, high = sample − low − damping × band, band += f × high,
-    /// and the tick's sample is the `pass` output. The cutoff, in cycles a second, may change from tick to tick;
-    /// the filter is stable while it stays below about a sixth of the rate. Less damping rings more.
     @inlinable
     public func filtered(_ pass: Filter, damping: Sample, cutoff: (_ tick: Ordinal) -> Sample) -> Self {
         let rate = self.rate.frequency.approximation(as: Sample.self)
@@ -30,9 +26,6 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         return Self(rate: self.rate, wide: wide, storage: result)
     }
 
-    /// The power of the signal at one frequency, by swift-fourier's Goertzel at frequency / rate: the channels summed
-    /// at each tick, windows of `window` ticks taken every `hop` ticks from the first, and each whole window's power,
-    /// |Σ x[t] e^(−2πi t × frequency / rate)|², added up. A window that would run past the end is not taken.
     @inlinable
     public func power(at frequency: Sample, window: Cardinal, hop: Cardinal) -> Sample {
         let rate = self.rate.frequency.approximation(as: Sample.self)
@@ -49,9 +42,6 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         return total
     }
 
-    /// A one-channel signal placed between two channels by constant power, each side the sample times its gain by
-    /// the pan law `Pan.gains`: in the middle each side keeps the sample whole. Fails with `.channels` unless the
-    /// signal has one channel.
     @inlinable
     public func panned(_ pan: Pan) throws(Error) -> Self {
         guard wide == 1 else { throw .channels }
@@ -68,12 +58,6 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
 }
 
 extension Signal where Sample: BinaryFloatingPoint {
-    /// A tone of one channel, `count` ticks long: at time t, in the unit the rate is per, the sum over the partials
-    /// that have begun of amplitude × min(1, (t − onset) / attack) × e^(−(t − onset) / decay) × the sine
-    /// (`Waveform.sine`) of the partial's phase, computed in `Double`. The phase at time s after the onset is
-    /// frequency × s, or with a glide frequency × s + (from − frequency) × within × (1 − e^(−s / within)), the
-    /// integral of a frequency starting at `from` and settling on `frequency`. Each partial rises over the attack
-    /// from its own onset; an attack of zero or less starts it whole, a decay of zero or less is silence.
     @inlinable
     public static func tone(_ partials: [Partial], attack: Double, rate: Rate, count: Cardinal) -> Self {
         let hertz = rate.frequency.approximation(as: Double.self)
@@ -101,26 +85,11 @@ extension Signal {
 }
 
 extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
-    /// The signal between `low` and `high` cycles a second: through `filtered(_:damping:cutoff:)` as a high-pass at
-    /// `low` and then as a low-pass at `high`, both at a damping of √2, which does not ring. Each edge falls by
-    /// 12 dB an octave, so what lies near an edge is let through in part. `high` stays below about a sixth of the
-    /// rate, where the filter is stable.
     public func band(from low: Sample, to high: Sample) -> Self {
         let damping = Sample(2).squareRoot()
         return filtered(.high, damping: damping, cutoff: { _ in low }).filtered(.low, damping: damping, cutoff: { _ in high })
     }
 
-    /// How far this signal lies over `other` between `low` and `high` cycles a second, every `hop` ticks: the level
-    /// of this signal's band less that of the other's, in decibels, for each stretch both have, from the start.
-    /// A stretch where either band lies under `floor`, full scale at 1 being 0 dB, is nil: nothing is there to
-    /// compare. Both signals must be at one rate.
-    ///
-    /// With a voice as this signal and music as the other, between 300 and 3400 cycles a second, a low number
-    /// is an instant where the music covers the voice.
-    ///
-    /// With `within`, a stretch where this signal's band lies more than that under its own typical level, the
-    /// median of its stretches over `floor`, is nil as well: the tail of a word and a breath are quiet by
-    /// themselves, and nothing covers them.
     public func level(
         over other: Self,
         from low: Sample,
@@ -130,7 +99,6 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         within: Decibel? = nil
     ) -> [Decibel?] {
         precondition(rate == other.rate, "two signals are compared at one rate")
-        // WHY: only the first channel is compared, so only it is filtered.
         func first(_ signal: Self) -> Self {
             guard signal.channels > 1 else { return signal }
             return Self(rate: signal.rate, wide: 1, storage: signal.channel(0))

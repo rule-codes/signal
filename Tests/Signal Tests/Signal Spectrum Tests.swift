@@ -87,8 +87,6 @@ extension `Signal Tests` {
 
         static func tick(_ seconds: Double) -> Ordinal { Ordinal(UInt((seconds * 48_000).rounded(.down))) }
 
-        /// A stiff string's note: partials n × f₀ × √(1 + B n²) up to 2 500, each 1.5 dB under the last, dying away at
-        /// −3 − 0.02 f dB a second from 0.1 s on, as the bench's self-test makes it.
         static let fundamental = 65.4
         static let stiffness = 2e-4
         static let wanted: [(frequency: Double, slope: Double)] = (1...60).map { n in

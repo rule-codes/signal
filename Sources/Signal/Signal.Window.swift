@@ -1,23 +1,15 @@
 public import Trigonometry
 
 extension Signal {
-    /// A taper laid over a frame before its spectrum is taken, so that a tone between bins leaks less into the
-    /// bins far from it.
     public enum Window: Hashable, Sendable {
-        /// Every tick weighs one.
         case rectangular
-        /// 0.5 − 0.5 cos(2πi / (n − 1)).
         case hann
-        /// 0.54 − 0.46 cos(2πi / (n − 1)).
         case hamming
-        /// 0.42 − 0.5 cos(2πi / (n − 1)) + 0.08 cos(4πi / (n − 1)).
         case blackman
     }
 }
 
 extension Signal.Window {
-    /// The window's weight at each of `count` ticks, symmetric: the first half is computed and the second is its
-    /// mirror, so tick i and tick n − 1 − i weigh exactly the same. A window of one tick weighs one.
     @inlinable
     public func weights<Weight: BinaryFloatingPoint & Trigonometry.Circular>(
         count: Cardinal,

@@ -6,7 +6,6 @@ enum `Signal Tests` {}
 extension `Signal Tests` {
     fileprivate static func rate(_ count: Int = 48000) throws(Rate.Error) -> Rate { try Rate(Integer(count)) }
 
-    /// Two channels of `count` ticks: the left counts up from zero, the right is a hundred more.
     fileprivate static func stereo(_ count: Cardinal, from first: Int = 0) throws(Signal<Int>.Error) -> Signal<Int> {
         let rate: Rate
         do throws(Rate.Error) {

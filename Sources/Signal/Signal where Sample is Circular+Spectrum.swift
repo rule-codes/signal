@@ -4,17 +4,11 @@ public import Pitch
 public import Trigonometry
 
 extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sendable {
-    /// The spectrum of the frame of `count` ticks centred on `centre`: the ticks from centre − ⌊count / 2⌋ on, the
-    /// channels' mean at each, zero before the start and past the end, weighted by the window. A bin's level is
-    /// 20 log₁₀(|X[k]| × 2 / Σw + 10⁻⁹), X the frame's transform and Σw the window's weights summed, so a sine of
-    /// amplitude A on a bin reads 20 log₁₀ A and silence reads −180. Fails with `.count` for a frame of no ticks.
     @inlinable
     public func spectrum(at centre: Ordinal, count: Cardinal, window: Window) throws(Error) -> Spectrum {
         try frames(centres: [Int(bitPattern: centre)], count: count, window: window)[0]
     }
 
-    /// Spectra of frames centred every `hop` ticks from `start` up to but not at `end`, each as
-    /// `spectrum(at:count:window:)` takes it. Fails with `.count` for a frame of no ticks or a hop of none.
     @inlinable
     public func spectrogram(
         from start: Ordinal,
@@ -59,7 +53,6 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         }
     }
 
-    /// 20 log₁₀(amplitude + 10⁻⁹).
     @usableFromInline
     internal static func decibels(_ amplitude: Double) -> Double {
         20 * Double.math.log10(amplitude + 1e-9)
@@ -67,9 +60,6 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
 }
 
 extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
-    /// The signal's power per pitch class: for each class, `power(at:window:hop:)` at its pitch in each octave of
-    /// `octaves`, by `tuning`, added up from the lowest octave. Each pitch is read at its own frequency, so a pitch
-    /// closer to its neighbours than the transform's bins are still weighs once.
     @inlinable
     public func chroma(
         octaves: ClosedRange<Int>,

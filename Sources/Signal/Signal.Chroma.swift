@@ -15,7 +15,7 @@ extension Signal.Chroma: Sendable where Sample: Sendable {}
 extension Signal.Chroma where Sample: Comparable {
     @inlinable
     public func strongest(_ count: Cardinal) -> [Pitch.Class] {
-        let ranked = Pitch.Class.allCases.sorted { first, second in
+        var ranked = Pitch.Class.allCases.sorted { first, second in
             switch (powers[first], powers[second]) {
             case (.some(let one), .some(let other)): one != other ? one > other : first < second
             case (.some, .none): true
@@ -23,6 +23,7 @@ extension Signal.Chroma where Sample: Comparable {
             case (.none, .none): first < second
             }
         }
-        return Array(ranked.prefix(Int(bitPattern: count)))
+        ranked.removeSubrange(Swift.min(Swift.max(Int(bitPattern: count), 0), ranked.count)...)
+        return ranked
     }
 }

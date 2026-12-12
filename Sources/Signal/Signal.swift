@@ -172,10 +172,11 @@ extension Signal {
         let (ticks, first) = front.addingReportingOverflow(back)
         let (total, second) = ticks.addingReportingOverflow(long)
         guard !first, !second, !total.multipliedReportingOverflow(by: wide).overflow else { throw .count }
-        var result = [Sample](repeating: sample, count: front * wide)
+        var result: [Sample] = []
         result.reserveCapacity(total * wide)
+        result.append(contentsOf: repeatElement(sample, count: front * wide))
         result.append(contentsOf: storage)
-        result.append(contentsOf: [Sample](repeating: sample, count: back * wide))
+        result.append(contentsOf: repeatElement(sample, count: back * wide))
         return Self(rate: rate, wide: wide, storage: result)
     }
 
@@ -199,9 +200,11 @@ extension Signal {
         guard first >= 0 else { throw .count }
         let (end, overflow) = first.addingReportingOverflow(other.long)
         guard !overflow, !end.multipliedReportingOverflow(by: wide).overflow else { throw .count }
-        var result = storage
+        var result: [Sample] = []
+        result.reserveCapacity(Swift.max(storage.count, end * wide))
+        result.append(contentsOf: storage)
         if first > long {
-            result.append(contentsOf: [Sample](repeating: gap, count: (first - long) * wide))
+            result.append(contentsOf: repeatElement(gap, count: (first - long) * wide))
         }
         let offset = first * wide
         for index in other.storage.indices {

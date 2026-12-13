@@ -28,9 +28,16 @@ extension Signal where Sample: BinaryFloatingPoint {
         guard peaks.count == long else { throw .count }
         let span = Int(bitPattern: ahead)
         let back = step(over: release)
-        let need = peaks.map { Swift.min(1, ceiling / Swift.max($0, Sample.leastNormalMagnitude)) }
-        let least = need.indices.map { tick in
-            need[tick..<Swift.min(long, tick + span + 1)].reduce(1) { Swift.min($0, $1) }
+        var after = peaks.map { Swift.min(1, ceiling / Swift.max($0, Sample.leastNormalMagnitude)) }
+        let window = span + 1
+        var least = after
+        for tick in least.indices where tick % window != 0 { least[tick] = Swift.min(least[tick - 1], least[tick]) }
+        for tick in after.indices.reversed() where (tick + 1) % window != 0 && tick + 1 < long {
+            after[tick] = Swift.min(after[tick + 1], after[tick])
+        }
+        for tick in least.indices {
+            let last = Swift.min(long - 1, tick + span)
+            least[tick] = last / window == tick / window ? after[tick] : Swift.min(after[tick], least[last])
         }
         var gain: Sample = 1
         var sum: Sample = 0

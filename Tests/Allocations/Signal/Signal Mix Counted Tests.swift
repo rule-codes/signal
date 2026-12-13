@@ -34,24 +34,24 @@
             Self.record("Signal.Mix.init(depth:full:attack:release:ahead:hold:aside:room:)", expected: 0) {
                 Benchmark.consume(Signal<Double>.Mix(depth: 9, full: 0.05, attack: instant, release: instant, ahead: instant, hold: instant))
             }
-            Self.record("Signal.Mix.ducked(_:under:)", expected: 7) { Benchmark.consume(try? mix.ducked(bed, under: key)) }
-            Self.record("Signal.Mix.mixed(_:under:)", expected: 8) { Benchmark.consume(try? mix.mixed(bed, under: key)) }
-            Self.record("Signal.Mix.ducking(_:under:)", expected: 7) { Benchmark.consume(try? mix.ducking(bed, under: key)) }
-            Self.record("Signal.Mix.under(_:with:key:)", expected: 15) { Benchmark.consume(try? mix.under(bed, with: key, key: key)) }
+            Self.record("Signal.Mix.ducked(_:under:)", expected: 7) { do { Benchmark.consume(try mix.ducked(bed, under: key)) } catch {} }
+            Self.record("Signal.Mix.mixed(_:under:)", expected: 8) { do { Benchmark.consume(try mix.mixed(bed, under: key)) } catch {} }
+            Self.record("Signal.Mix.ducking(_:under:)", expected: 7) { do { Benchmark.consume(try mix.ducking(bed, under: key)) } catch {} }
+            Self.record("Signal.Mix.under(_:with:key:)", expected: 15) { do { Benchmark.consume(try mix.under(bed, with: key, key: key)) } catch {} }
             Self.record("Signal.Mix.mixed(_:with:under:)", expected: 16) {
-                Benchmark.consume(try? mix.mixed(bed, with: key, under: key))
+                do { Benchmark.consume(try mix.mixed(bed, with: key, under: key)) } catch {}
             }
             Self.record("Signal.Mix.roomed(_:using:)", expected: 6) {
                 var generator = Steady(state: 7)
-                Benchmark.consume(try? mix.roomed(stereo, using: &generator))
+                do { Benchmark.consume(try mix.roomed(stereo, using: &generator)) } catch {}
             }
             Self.record("Signal.Room.tone(rate:channels:count:using:)", expected: 5) {
                 var generator = Steady(state: 7)
-                Benchmark.consume(try? room.tone(rate: rate, channels: 1, count: 64, using: &generator))
+                do { Benchmark.consume(try room.tone(rate: rate, channels: 1, count: 64, using: &generator)) } catch {}
             }
             Self.record("Signal.noise(rate:channels:count:using:)", expected: 1) {
                 var generator = Steady(state: 7)
-                Benchmark.consume(try? Signal<Double>.noise(rate: rate, channels: 1, count: 64, using: &generator))
+                do { Benchmark.consume(try Signal<Double>.noise(rate: rate, channels: 1, count: 64, using: &generator)) } catch {}
             }
         }
     }

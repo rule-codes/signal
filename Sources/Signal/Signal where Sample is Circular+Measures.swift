@@ -76,6 +76,56 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         return nil
     }
 
+    public func slips(of asked: Sample, from start: Rational, to end: Rational) throws(Error) -> Slips {
+        let hertz = rate.frequency.approximation(as: Double.self)
+        guard Double(asked) > 0, hertz > 20_000 else { throw .rate }
+        let period = hertz / Double(asked)
+        let first = tick(at: start)
+        let last = tick(at: end)
+        let high = Self.highpassed(averaged(), cutoff: 8000, rate: hertz)
+        let reach = Swift.max(1, Int((hertz / 8000).rounded()))
+        var energy = [Double](repeating: 0, count: high.count)
+        for index in high.indices { energy[index] = high[index] * high[index] }
+        var sums = [0.0]
+        sums.reserveCapacity(energy.count + 1)
+        for value in energy { sums.append(sums[sums.count - 1] + value) }
+        var smooth = [Double](repeating: 0, count: energy.count)
+        for index in energy.indices {
+            let low = Swift.max(0, index - reach / 2)
+            let top = Swift.min(energy.count, low + reach)
+            smooth[index] = (sums[top] - sums[low]) / Double(top - low)
+        }
+        let ceiling = smooth[Swift.min(first, smooth.count)..<Swift.min(Swift.max(last, first), smooth.count)].max() ?? 0
+        var shares: [Sample] = []
+        var split = 0
+        var periods = 0
+        var index = 0
+        while first + Int((Double(index + 1) * period).rounded()) <= Swift.min(last, high.count) {
+            let from = first + Int((Double(index) * period).rounded())
+            let to = first + Int((Double(index + 1) * period).rounded())
+            index += 1
+            periods += 1
+            let whole = sums[to] - sums[from]
+            guard ceiling > 1e-6, whole > 0 else { continue }
+            var largest = 0.0
+            var running = 0.0
+            var bursts = 0
+            for tick in from..<to {
+                if smooth[tick] > Swift.max(0.01 * ceiling, 1e-6) {
+                    if running == 0 { bursts += 1 }
+                    running += energy[tick]
+                    largest = Swift.max(largest, running)
+                } else {
+                    running = 0
+                }
+            }
+            guard bursts > 0 else { continue }
+            shares.append(Sample(largest / whole))
+            if bursts > 1 { split += 1 }
+        }
+        return Slips(periods: periods, shares: shares, split: split)
+    }
+
     public func octaves(from low: Sample, count: Cardinal) throws(Error) -> [Decibel] {
         var length = 8192
         while length > long, length > 2 { length /= 2 }
@@ -170,6 +220,32 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
             guard low >= 0, high <= mono.count, width > 0 else { return nil }
             return (Swift.max(squares[high] - squares[low], 0) / Double(width)).squareRoot()
         }
+    }
+
+    internal static func highpassed(_ mono: [Double], cutoff: Double, rate: Double) -> [Double] {
+        let omega = 2 * Double.pi * cutoff / rate
+        let alpha = Double.math.sin(omega) / (2 * 0.5.squareRoot())
+        let cosine = Double.math.cos(omega)
+        let scale = 1 + alpha
+        let b0 = (1 + cosine) / 2 / scale
+        let b1 = -(1 + cosine) / scale
+        let a1 = -2 * cosine / scale
+        let a2 = (1 - alpha) / scale
+        var x1 = 0.0
+        var x2 = 0.0
+        var y1 = 0.0
+        var y2 = 0.0
+        var out = [Double](repeating: 0, count: mono.count)
+        for index in mono.indices {
+            let x = mono[index]
+            let y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2
+            out[index] = y
+            x2 = x1
+            x1 = x
+            y2 = y1
+            y1 = y
+        }
+        return out
     }
 
     internal func averaged() -> [Double] {

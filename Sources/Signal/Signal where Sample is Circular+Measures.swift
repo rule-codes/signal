@@ -88,7 +88,11 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         for index in high.indices { energy[index] = high[index] * high[index] }
         var sums = [0.0]
         sums.reserveCapacity(energy.count + 1)
-        for value in energy { sums.append(sums[sums.count - 1] + value) }
+        var total = 0.0
+        for value in energy {
+            total += value
+            sums.append(total)
+        }
         var smooth = [Double](repeating: 0, count: energy.count)
         for index in energy.indices {
             let low = Swift.max(0, index - reach / 2)
@@ -213,7 +217,11 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         let mono = averaged()
         var squares = [0.0]
         squares.reserveCapacity(mono.count + 1)
-        for sample in mono { squares.append(squares[squares.count - 1] + sample * sample) }
+        var total = 0.0
+        for sample in mono {
+            total += sample * sample
+            squares.append(total)
+        }
         return Swift.stride(from: start, through: end, by: Swift.max(step, 1)).compactMap { centre in
             let low = centre - width / 2
             let high = low + width
@@ -279,9 +287,9 @@ extension Signal {
     internal static func percentile(_ values: [Double], _ share: Double) -> Double? {
         guard !values.isEmpty else { return nil }
         let sorted = values.sorted()
-        let position = share / 100 * Double(sorted.count - 1)
+        let position = share / 100 * Double(sorted.endIndex - 1)
         let below = Int(position.rounded(.down))
-        let above = Swift.min(below + 1, sorted.count - 1)
+        let above = Swift.min(below + 1, sorted.endIndex - 1)
         let part = position - Double(below)
         return sorted[below] + (sorted[above] - sorted[below]) * part
     }

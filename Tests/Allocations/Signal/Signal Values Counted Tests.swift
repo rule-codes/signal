@@ -31,7 +31,7 @@
             }
             Self.record("Signal.Gain.<(_:_:)", expected: 0) { Benchmark.consume(quarter < half) }
             Self.record("Signal.Gain.decibel", expected: 0) { Benchmark.consume(half.decibel) }
-            Self.record("Signal.Gain.init(_:)", expected: 0) { Benchmark.consume(Signal<Double>.Gain(other)) }
+            Self.record("Signal.Gain.init(_: Signal<Other>.Gain)", expected: 0) { Benchmark.consume(Signal<Double>.Gain(other)) }
             Self.record("Signal.Gain.init(decibel:)", expected: 0) { Benchmark.consume(Signal<Double>.Gain(decibel: loud)) }
             Self.record("Signal.Gain.init(floatLiteral:)", expected: 0) {
                 Benchmark.consume(Signal<Double>.Gain(floatLiteral: 0.5))
@@ -46,7 +46,7 @@
         func `Signal pan and partial`() {
             let pan = Signal<Double>.Pan(0.25)
             let other = Signal<Float>.Pan(0.5)
-            Self.record("Signal.Pan.init(_:)", expected: 0) { Benchmark.consume(Signal<Double>.Pan(other)) }
+            Self.record("Signal.Pan.init(_: Signal<Other>.Pan)", expected: 0) { Benchmark.consume(Signal<Double>.Pan(other)) }
             Self.record("Signal.Pan.init(floatLiteral:)", expected: 0) {
                 Benchmark.consume(Signal<Double>.Pan(floatLiteral: 0.5))
             }
@@ -58,6 +58,9 @@
             Self.record("Signal.Pan.right", expected: 0) { Benchmark.consume(Signal<Double>.Pan.right) }
             Self.record("Signal.Pan.prefix -(_:)", expected: 0) { Benchmark.consume(-pan) }
             Self.record("Signal.Pan.gains", expected: 0) { Benchmark.consume(pan.gains) }
+            Self.record("Signal.Unrest.init(level:pitch:drift:)", expected: 0) {
+                Benchmark.consume(Signal<Double>.Unrest(level: Signal<Double>.Decibel(6), pitch: 220, drift: 0.5))
+            }
             Self.record("Signal.Room.init(level:cutoff:)", expected: 0) {
                 Benchmark.consume(Signal<Double>.Room(level: -40, cutoff: 800))
             }

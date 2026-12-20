@@ -127,7 +127,7 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
             shares.append(Sample(largest / whole))
             if bursts > 1 { split += 1 }
         }
-        return Slips(periods: periods, shares: shares, split: split)
+        return Slips(periods: Cardinal(UInt(periods)), shares: shares, split: Cardinal(UInt(split)))
     }
 
     public func octaves(from low: Sample, count: Cardinal) throws(Error) -> [Decibel] {

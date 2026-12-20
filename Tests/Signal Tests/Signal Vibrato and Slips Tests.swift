@@ -46,12 +46,12 @@ extension `Signal Tests` {
         func `One burst in each period is one slip, and two are a split`() throws {
             let single = try Self.bursts(at: [30], period: 200, periods: 20)
             let one = try single.slips(of: 240, from: .zero, to: Self.seconds(400))
-            #expect(one.periods >= 19)
-            #expect(one.split == 0)
+            #expect(one.periods >= Cardinal(19))
+            #expect(one.split == Cardinal.zero)
             #expect(one.shares.allSatisfy { $0 > 0.95 })
             let double = try Self.bursts(at: [30, 130], period: 200, periods: 20)
             let two = try double.slips(of: 240, from: .zero, to: Self.seconds(400))
-            #expect(two.split == two.shares.count)
+            #expect(two.split == Cardinal(UInt(two.shares.count)))
             #expect(two.shares.allSatisfy { Swift.abs($0 - 0.5) < 0.1 })
         }
 
@@ -59,7 +59,7 @@ extension `Signal Tests` {
         func `A pure tone has no energy above 8 kHz to slip`() throws {
             let tone = try Self.bursts(at: [], period: 200, periods: 20)
             let none = try tone.slips(of: 240, from: Self.seconds(20), to: Self.seconds(400))
-            #expect(none.split == 0)
+            #expect(none.split == Cardinal.zero)
             #expect(none.shares.isEmpty)
         }
     }

@@ -1,11 +1,13 @@
+public import Cardinal
+
 extension Signal where Sample: BinaryFloatingPoint {
     public struct Slips {
-        public let periods: Int
+        public let periods: Cardinal
         public let shares: [Sample]
-        public let split: Int
+        public let split: Cardinal
 
         @inlinable
-        public init(periods: Int, shares: [Sample], split: Int) {
+        public init(periods: Cardinal, shares: [Sample], split: Cardinal) {
             self.periods = periods
             self.shares = shares
             self.split = split

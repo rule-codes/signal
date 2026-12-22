@@ -27,3 +27,5 @@ extension Signal.Chroma where Sample: Comparable {
         return ranked
     }
 }
+
+extension Signal.Chroma: Swift.Hashable where Sample: Swift.Hashable {}

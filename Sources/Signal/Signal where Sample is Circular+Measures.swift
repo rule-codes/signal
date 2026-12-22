@@ -30,9 +30,10 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         let width = Swift.max(1, Int((hertz / 100).rounded()))
         let at = tick(at: end + delay)
         guard at - width / 2 >= 0, at + width / 2 <= long else { return nil }
-        let after = loudness(from: at, to: at, width: width, every: 1).first ?? 0
         let steady = loudness(from: tick(at: held.lowerBound), to: tick(at: held.upperBound), width: width, every: width / 2)
-        guard let level = Self.percentile(steady, 50), level > 0, after > 0 else { return nil }
+        guard let level = Self.percentile(steady, 50), level > 0,
+            let after = loudness(from: at, to: at, width: width, every: 1).first, after > 0
+        else { return nil }
         return Decibel(Sample(Self.decibels(after) - Self.decibels(level)))
     }
 

@@ -45,7 +45,8 @@ extension Signal.Spectrum where Sample: Sendable {
     @usableFromInline
     internal static func ratio(of number: Int, from partials: [(number: Int, frequency: Sample)]) -> Sample {
         guard partials.count >= 3, let line = line(through: partials) else {
-            return partials.last.map { $0.frequency / Sample($0.number) } ?? 0
+            guard let last = partials.last else { return 0 }
+            return last.frequency / Sample(last.number)
         }
         let n = Double(number)
         return Sample(Swift.max(line.a + line.c * n * n, 1e-9).squareRoot())
@@ -54,7 +55,8 @@ extension Signal.Spectrum where Sample: Sendable {
     @usableFromInline
     internal static func fit(_ partials: [(number: Int, frequency: Sample)]) -> (fundamental: Sample, inharmonicity: Sample) {
         guard partials.count >= 3, let line = line(through: partials), line.a > 0 else {
-            return (partials.last.map { $0.frequency / Sample($0.number) } ?? 0, 0)
+            guard let last = partials.last else { return (0, 0) }
+            return (last.frequency / Sample(last.number), 0)
         }
         return (Sample(line.a.squareRoot()), Sample(line.c / line.a))
     }

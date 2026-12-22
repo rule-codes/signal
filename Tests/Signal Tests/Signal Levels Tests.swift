@@ -1,3 +1,4 @@
+import Numeric
 import Rational
 import Signal
 import Testing
@@ -42,6 +43,24 @@ extension `Signal Tests` {
             let reach = try Rational(numerator: 1, denominator: 10)
             #expect(levels.onset(near: .half, within: reach) == (try Rational(numerator: 51, denominator: 100)))
             #expect(levels.onset(near: try Rational(numerator: 9, denominator: 10), within: reach) == nil)
+        }
+
+        @Test
+        func `A level within a range leaves out the stretches further below the middle one`() throws {
+            let rate = try Rate(Integer(48_000))
+            func tone(quietFrom: Int) throws -> Signal<Double> {
+                let samples = (0..<96_000).map { tick in
+                    (tick < quietFrom ? 1 : 0.001) * Double.math.sin(2 * Double.pi * 440 * Double(tick) / 48_000)
+                }
+                return try Signal<Double>(rate: rate, channels: [samples])
+            }
+            let mine = try tone(quietFrom: 64_000)
+            let theirs = try tone(quietFrom: 96_000)
+            let all = mine.level(over: theirs, from: 100, to: 2000, every: 4800)
+            let near = mine.level(over: theirs, from: 100, to: 2000, every: 4800, within: 20)
+            #expect(try abs(#require(all[18]).value - -60) < 1)
+            #expect(near[18] == nil)
+            #expect(try abs(#require(near[5]).value) < 0.1)
         }
 
         @Test

@@ -20,5 +20,14 @@ extension `Signal Tests` {
             #expect((-Signal<Double>.Pan(0.75)).position == -0.75)
             #expect(-Signal<Double>.Pan.left == .right)
         }
+
+        @Test
+        func `Levels in decibels add, subtract and turn over, and gains are ordered by their value`() {
+            let six = Signal<Double>.Decibel(6)
+            #expect(-six == -6)
+            #expect(six + 3 == 9)
+            #expect(six - 9 == -3)
+            #expect(Signal<Double>.Gain(0.25) < 0.5)
+        }
     }
 }

@@ -65,6 +65,21 @@ extension `Signal Tests` {
         }
 
         @Test
+        func `A mix of bed, beside and key lays the key in the middle over what gives way under it`() throws {
+            let rate = try Rate(Integer(1000))
+            let bed = try Signal<Float>(rate: rate, channels: 2, count: 1000, repeating: 0.5)
+            let beside = try Signal<Float>(rate: rate, channels: 2, count: 1000, repeating: 0.25)
+            let key = try Signal<Float>(rate: rate, channels: 1, count: 1000, repeating: 0.8)
+            let mix = Signal<Float>.Mix(depth: 12, attack: 0.01, aside: 6)
+            let mixed = try mix.mixed(bed, with: beside, under: key)
+            let under = try mix.under(bed, with: beside, key: key)
+            let middle = try key.panned(0)
+            #expect(mixed.channels == 2 && mixed.count == key.count)
+            #expect(abs(mixed.channel(0)[999] - under.channel(0)[999] - middle.channel(0)[999]) < 1e-6)
+            #expect(abs(mixed.channel(1)[999] - under.channel(1)[999] - middle.channel(1)[999]) < 1e-6)
+        }
+
+        @Test
         func `A room's tone is seeded noise at its level, and a mix lays it only when it has a room`() throws {
             let rate = try Rate(Integer(48_000))
             var first = `Signal Tests`.Seeded(state: 3)

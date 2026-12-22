@@ -116,6 +116,14 @@ extension `Signal Tests` {
         }
 
         @Test
+        func `An envelope with no decay rises over the attack and then holds`() throws {
+            let shaped = try `Signal Tests`.constant(2, count: 200).enveloped(attack: try Rational(numerator: 1, denominator: 100)).channel(0)
+            #expect(shaped[0] == 0)
+            #expect(abs(shaped[5] - 1) < 1e-12)
+            #expect(shaped[199] == 2)
+        }
+
+        @Test
         func `A first difference keeps a step's edge only, and summing it up gives the signal back`() throws {
             let step = try Signal<Double>(rate: try Rate(Integer(1_000)), channels: [[0, 0, 1, 1, 1, 3], [1, 1, 1, 1, 1, 1]])
             let difference = step.differenced()

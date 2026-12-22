@@ -62,5 +62,14 @@ extension `Signal Tests` {
             #expect(none.split == Cardinal.zero)
             #expect(none.shares.isEmpty)
         }
+
+        @Test
+        func `A stretch of no length has no periods to slip`() throws {
+            let tone = try Self.bursts(at: [30], period: 200, periods: 20)
+            let none = try tone.slips(of: 240, from: Self.seconds(20), to: Self.seconds(20))
+            #expect(none.periods == Cardinal.zero)
+            #expect(none.split == Cardinal.zero)
+            #expect(none.shares.isEmpty)
+        }
     }
 }

@@ -34,6 +34,22 @@ extension `Signal Tests` {
         }
 
         @Test
+        func `The strongest peaks of two sines are the two, the louder first, each at its frequency and level`() throws {
+            let rate = try Rate(Integer(48_000))
+            let pair = try Signal<Double>(rate: rate, channels: 1, count: 19_200) { tick, _ in
+                let seconds = Double(Int(bitPattern: tick)) / 48_000
+                return 0.25 * Double.sin(2 * Double.pi * 1_003 * seconds) + 0.5 * Double.sin(2 * Double.pi * 2_517 * seconds)
+            }
+            let spectrum = try pair.spectrum(at: 9_600, count: 9_600, window: .hann)
+            let peaks = spectrum.peaks(strongest: 2)
+            #expect(peaks.count == 2)
+            #expect(Swift.abs(peaks[0].frequency - 2_517) < 1 && Swift.abs(peaks[0].level.value - 20 * Double.math.log10(0.5)) < 0.5)
+            #expect(Swift.abs(peaks[1].frequency - 1_003) < 1 && Swift.abs(peaks[1].level.value - 20 * Double.math.log10(0.25)) < 0.5)
+            #expect(spectrum.peaks(strongest: 5, above: Signal<Double>.Decibel(-9)).count == 1, "the floor leaves the louder alone")
+            #expect(spectrum.peaks(strongest: 0).isEmpty)
+        }
+
+        @Test
         func `Silence reads minus 180 decibels`() throws {
             let silence = try Signal<Double>(rate: Rate(Integer(48_000)), channels: 2, count: 1_024, repeating: 0)
             let spectrum = try silence.spectrum(at: 512, count: 1_024, window: .hann)

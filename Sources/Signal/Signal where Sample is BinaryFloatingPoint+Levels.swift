@@ -1,6 +1,6 @@
 extension Signal where Sample: BinaryFloatingPoint {
     public func silences(below level: Decibel = -40, longerThan least: Rational) -> [Range<Rational>] {
-        let width = if let hundredth = rate.nearest(to: 0.01).exactly(Int.self) { Swift.max(1, hundredth) } else { 1 }
+        let width = if let hundredth = rate.nearest(to: 0.01)?.exactly(Int.self) { Swift.max(1, hundredth) } else { 1 }
         let floor = Double(level.power)
         let quiet = Swift.stride(from: 0, to: long, by: width).map { start in
             let window = storage[(start * wide)..<(Swift.min(long, start + width) * wide)]

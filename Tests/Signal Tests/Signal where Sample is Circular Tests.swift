@@ -60,11 +60,11 @@ extension `Signal Tests` {
             let middle = try tone.panned(0)
             #expect(middle.channels == 2)
             for (index, sample) in tone.samples.enumerated() {
-                #expect(abs(middle[tick: Ordinal(UInt(index)), channel: 0] - sample) < 1e-12)
-                #expect(abs(middle[tick: Ordinal(UInt(index)), channel: 1] - sample) < 1e-12)
+                #expect(try abs(middle[tick: Ordinal(UInt(index)), channel: 0] - sample) < 1e-12)
+                #expect(try abs(middle[tick: Ordinal(UInt(index)), channel: 1] - sample) < 1e-12)
             }
             let left = try tone.panned(-1)
-            #expect(left.channel(1).allSatisfy { abs($0) < 1e-12 })
+            #expect(try left.channel(1).allSatisfy { abs($0) < 1e-12 })
             #expect(throws: Signal<Double>.Error.channels) { try middle.panned(0) }
         }
 

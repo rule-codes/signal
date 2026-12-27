@@ -11,12 +11,12 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
             case .full: (0, whole)
             case .own: ((kernel.long - 1) / 2, long)
             }
-        var result = [Sample](repeating: 0, count: length * wide)
+        let total = try Self.shape(channels: channels, count: Cardinal(UInt(bitPattern: length))).total
+        var result = [Sample](repeating: 0, count: total)
         guard whole > 0 else { return Self(rate: rate, wide: wide, storage: result) }
         for channel in 0..<wide {
-            let shape = kernel.channel(Ordinal(UInt(kernel.wide == 1 ? 0 : channel)))
-            let sums = try Self.convolution(self.channel(Ordinal(UInt(channel))), shape)
-            for tick in 0..<length { result[tick * wide + channel] = sums[first + tick] }
+            let sums = try Self.convolution(column(channel), kernel.column(kernel.wide == 1 ? 0 : channel))
+            for (index, sum) in Swift.zip(Swift.stride(from: channel, to: total, by: wide), sums.dropFirst(first)) { result[index] = sum }
         }
         return Self(rate: rate, wide: wide, storage: result)
     }
@@ -28,11 +28,10 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         guard !isEmpty, !other.isEmpty else { return Correlation(rate: rate, lead: .zero, values: []) }
         var values = [Sample](repeating: 0, count: long + other.long - 1)
         for channel in 0..<wide {
-            let place = Ordinal(UInt(channel))
-            let sums = try Self.convolution(self.channel(place), other.channel(place).reversed())
-            for index in values.indices { values[index] += sums[index] }
+            let sums = try Self.convolution(column(channel), other.column(channel).reversed())
+            for (index, sum) in Swift.zip(values.indices, sums) { values[index] += sum }
         }
-        return Correlation(rate: rate, lead: Cardinal(UInt(other.long - 1)), values: values)
+        return Correlation(rate: rate, lead: Cardinal(UInt(bitPattern: other.long - 1)), values: values)
     }
 }
 
@@ -44,11 +43,12 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
     internal static func convolution(_ one: [Sample], _ other: [Sample]) throws(Error) -> [Sample] {
         let (long, short) = one.count < other.count ? (other, one) : (one, other)
         guard short.count >= changeover else { return summed(long, short) }
-        do throws(Fourier.Error) {
-            return try transformed(long, short)
-        } catch {
-            throw .count
-        }
+        return try counted { () throws(Fourier.Error) in try transformed(long, short) }
+    }
+
+    @inlinable
+    internal static func counted<Result>(_ body: () throws(Fourier.Error) -> Result) throws(Error) -> Result {
+        do throws(Fourier.Error) { return try body() } catch { throw .count }
     }
 
     @inlinable
@@ -65,23 +65,25 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         let whole = long.count + short.count - 1
         var size = 1
         while size < Swift.min(whole, 4 * short.count) { size *= 2 }
-        let step = size - short.count + 1
-        let transform = try Fourier.Transform<Sample>(count: Cardinal(UInt(size)))
-        let response = try transform.forward(short.map { Complex.Number($0) } + repeatElement(.zero, count: size - short.count))
+        let spare = size - short.count
+        let step = spare + 1
+        let transform = try Fourier.Transform<Sample>(count: Cardinal(UInt(bitPattern: size)))
+        let response = try transform.forward(short.map { Complex.Number($0) } + repeatElement(.zero, count: spare))
         var result = [Sample](repeating: 0, count: whole)
         for start in Swift.stride(from: 0, to: long.count, by: 2 * step) {
-            var block = [Complex.Number<Sample>](repeating: .zero, count: size)
-            for tick in 0..<Swift.min(step, long.count - start) {
-                let next = start + step + tick
-                block[tick] = Complex.Number(long[start + tick], next < long.count ? long[next] : 0)
+            let middle = start + step
+            var block: [Complex.Number<Sample>] = []
+            block.reserveCapacity(size)
+            for tick in start..<Swift.min(middle, long.count) {
+                let next = tick + step
+                block.append(Complex.Number(long[tick], next < long.count ? long[next] : 0))
             }
+            while block.count < size { block.append(.zero) }
             block = try transform.forward(block)
-            for bin in block.indices { block[bin] *= response[bin] }
+            for (bin, factor) in response.enumerated() where bin < block.count { block[bin] *= factor }
             block = try transform.inverse(block)
-            for tick in 0..<Swift.min(size, whole - start) { result[start + tick] += block[tick].real.value }
-            for tick in 0..<Swift.max(0, Swift.min(size, whole - start - step)) {
-                result[start + step + tick] += block[tick].imaginary.value
-            }
+            for (tick, sum) in Swift.zip(result.indices.dropFirst(start), block) { result[tick] += sum.real.value }
+            for (tick, sum) in Swift.zip(result.indices.dropFirst(middle), block) { result[tick] += sum.imaginary.value }
         }
         return result
     }

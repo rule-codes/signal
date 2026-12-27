@@ -86,7 +86,7 @@ extension `Signal Tests` {
         func `Chroma reads every pitch at its own frequency, closer together than the bins`() throws {
             let rate = try Rate(Integer(48_000))
             let pitch = Pitch(.d, octave: 3)
-            let tone = Signal<Double>.tone(
+            let tone = try Signal<Double>.tone(
                 [Signal<Double>.Partial(frequency: pitch.frequency().underlying, amplitude: 0.5, decay: .infinity)],
                 attack: 0,
                 rate: rate,
@@ -119,7 +119,7 @@ extension `Signal Tests` {
                     onset: 0.1
                 )
             }
-            return Signal<Double>.tone(partials, attack: 0, rate: try Rate(Integer(48_000)), count: 72_000)
+            return try Signal<Double>.tone(partials, attack: 0, rate: try Rate(Integer(48_000)), count: 72_000)
         }
 
         static func early(_ signal: Signal<Double>) throws -> Signal<Double>.Spectrum {
@@ -159,7 +159,7 @@ extension `Signal Tests` {
 
         @Test
         func `A note with no fundamental and a missing third partial still finds its partials near their places`() throws {
-            let weak = Signal<Double>.tone(
+            let weak = try Signal<Double>.tone(
                 [2, 4, 5, 6].map { Signal<Double>.Partial(frequency: Double($0) * 41.2, amplitude: 1, decay: .infinity) },
                 attack: 0,
                 rate: try Rate(Integer(48_000)),

@@ -6,7 +6,8 @@ public import Trigonometry
 extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sendable {
     @inlinable
     public func spectrum(at centre: Ordinal, count: Cardinal, window: Window) throws(Error) -> Spectrum {
-        try frames(centres: [Int(bitPattern: centre)], count: count, window: window)[0]
+        guard let place = Int(exactly: centre), place >= 0 else { throw .bounds }
+        return try frames(centres: [place], count: count, window: window)[0]
     }
 
     @inlinable
@@ -17,39 +18,36 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         count: Cardinal,
         window: Window
     ) throws(Error) -> Spectrogram {
-        let step = Int(bitPattern: hop)
-        guard step > 0 else { throw .count }
-        let centres = Array(Swift.stride(from: Int(bitPattern: start), to: Int(bitPattern: end), by: step))
+        guard hop > .zero else { throw .count }
+        guard let first = Int(exactly: start), let last = Int(exactly: end), first >= 0 else { throw .bounds }
+        let centres = Array(Swift.stride(from: first, to: last, by: Swift.max(1, Self.whole(hop))))
         return Spectrogram(
             rate: rate,
-            centres: centres.map { Ordinal(UInt($0)) },
+            centres: centres.map { Ordinal(UInt(bitPattern: $0)) },
             frames: try frames(centres: centres, count: count, window: window)
         )
     }
 
     @inlinable
     internal func frames(centres: [Int], count: Cardinal, window: Window) throws(Error) -> [Spectrum] {
-        let length = Int(bitPattern: count)
         let weights = window.weights(count: count, as: Sample.self)
         let total: Sample = weights.reduce(0, +)
         let scale: Sample = 2 / total
         let share: Sample = 1 / Sample(wide)
-        let mono = Swift.stride(from: 0, to: storage.count, by: wide).map { storage[$0..<$0 + wide].reduce(0, +) * share }
-        do throws(Fourier.Error) {
+        let mono = rows { $0.reduce(0, +) * share }
+        return try Self.counted { () throws(Fourier.Error) in
             let transform = try Fourier.Transform<Sample>(count: count)
             return try centres.map { (centre: Int) throws(Fourier.Error) -> Spectrum in
-                let first = centre - length / 2
+                let first = Swift.min(centre, mono.count + weights.count) - weights.count / 2
                 let frame = weights.indices.map { offset in
                     let tick = first + offset
-                    return tick >= 0 && tick < long ? mono[tick] * weights[offset] : 0
+                    return tick >= 0 && tick < mono.count ? mono[tick] * weights[offset] : 0
                 }
                 let levels = try transform.forward(real: frame).map { bin in
                     Decibel(Sample(Self.decibels(Double(bin.magnitude().value * scale))))
                 }
                 return Spectrum(rate: rate, count: count, levels: levels)
             }
-        } catch {
-            throw .count
         }
     }
 

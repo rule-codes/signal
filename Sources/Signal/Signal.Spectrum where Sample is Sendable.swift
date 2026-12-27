@@ -9,10 +9,11 @@ extension Signal.Spectrum where Sample: Sendable {
         var clear: [Bool] = []
         var clearPartials: [(number: Int, frequency: Sample)] = [(1, fundamental)]
         var number = 1
+        let margin: Sample = 10
         while true {
             let ratio = Self.ratio(of: number, from: clearPartials)
             let guess = Sample(number) * ratio
-            guard guess <= Swift.min(top, frequency(of: Ordinal(UInt(levels.count)))), ratio > 0 else { break }
+            guard guess <= Swift.min(frequency(of: Ordinal(UInt(bitPattern: levels.count))), top), ratio > 0 else { break }
             let low = bin(from: guess - fundamental / 4)
             let high = bin(from: guess + fundamental / 4)
             var located = guess
@@ -25,11 +26,11 @@ extension Signal.Spectrum where Sample: Sendable {
                     let left = levels[peak - 1].value
                     let centre = levels[peak].value
                     let right = levels[peak + 1].value
-                    let bend = left - 2 * centre + right
-                    if bend < 0 { located += (left - right) / (2 * bend) * width }
+                    let bend = left - (centre + centre) + right
+                    if bend < 0 { located += (left - right) / (bend + bend) * width }
                 }
                 let around = levels[bin(from: guess - fundamental / 2)..<bin(from: guess + fundamental / 2)].map(\.value)
-                if let median = Statistics.Batch(around).median, levels[peak].value > median + 10 {
+                if let median = Statistics.Batch(around).median, levels[peak].value > median + margin {
                     standing = true
                     clearPartials.append((number, located))
                 }
@@ -44,26 +45,29 @@ extension Signal.Spectrum where Sample: Sendable {
 
     @usableFromInline
     internal static func ratio(of number: Int, from partials: [(number: Int, frequency: Sample)]) -> Sample {
-        guard partials.count >= 3, let line = line(through: partials) else {
-            guard let last = partials.last else { return 0 }
-            return last.frequency / Sample(last.number)
+        guard let line = line(through: partials) else {
+            return latest(partials)
         }
         let n = Double(number)
         return Sample(Swift.max(line.a + line.c * n * n, 1e-9).squareRoot())
     }
 
     @usableFromInline
+    internal static func latest(_ partials: [(number: Int, frequency: Sample)]) -> Sample {
+        partials.reduce(0) { $1.frequency / Sample($1.number) }
+    }
+
+    @usableFromInline
     internal static func fit(_ partials: [(number: Int, frequency: Sample)]) -> (fundamental: Sample, inharmonicity: Sample) {
-        guard partials.count >= 3, let line = line(through: partials), line.a > 0 else {
-            guard let last = partials.last else { return (0, 0) }
-            return (last.frequency / Sample(last.number), 0)
+        guard let line = line(through: partials), line.a > 0 else {
+            return (latest(partials), 0)
         }
         return (Sample(line.a.squareRoot()), Sample(line.c / line.a))
     }
 
     @usableFromInline
     internal static func line(through partials: [(number: Int, frequency: Sample)]) -> (a: Double, c: Double)? {
-        let points = partials.map { partial in
+        let points = (partials.count < 3 ? [] : partials).map { partial in
             let m = Double(partial.number)
             let ratio = Double(partial.frequency) / m
             return (x: m * m, y: ratio * ratio)

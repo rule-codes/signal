@@ -32,8 +32,12 @@
             Self.record("Signal.duration", expected: 29) { Benchmark.consume(tone.duration) }
             Self.record("Signal.peak", expected: 0) { Benchmark.consume(tone.peak) }
             Self.record("Signal.rootMeanSquare", expected: 0) { Benchmark.consume(tone.rootMeanSquare) }
-            Self.record("Signal.subscript(tick:channel:)", expected: 0) { Benchmark.consume(tone[tick: 3, channel: 0]) }
-            Self.record("Signal.channel(_:)", expected: 1) { Benchmark.consume(tone.channel(0)) }
+            Self.record("Signal.subscript(tick:channel:)", expected: 0) {
+                do { Benchmark.consume(try tone[tick: 3, channel: 0]) } catch {}
+            }
+            Self.record("Signal.channel(_:)", expected: 1) {
+                do { Benchmark.consume(try tone.channel(0)) } catch {}
+            }
             Self.record("Signal.step(over:)", expected: 0) { Benchmark.consume(tone.step(over: half)) }
         }
 

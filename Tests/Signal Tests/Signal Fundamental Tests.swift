@@ -6,7 +6,7 @@ extension `Signal Tests` {
     @Suite
     struct `Fundamental` {
         static func tone(_ partials: [Signal<Double>.Partial], seconds: Double = 0.5) throws -> Signal<Double> {
-            Signal<Double>.tone(partials, attack: 0, rate: try Rate(Integer(48_000)), count: Cardinal(UInt(seconds * 48_000)))
+            try Signal<Double>.tone(partials, attack: 0, rate: try Rate(Integer(48_000)), count: Cardinal(UInt(seconds * 48_000)))
         }
 
         static func cents(_ measured: Double?, from wanted: Double) -> Double {

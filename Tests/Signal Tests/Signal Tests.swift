@@ -40,16 +40,16 @@ extension `Signal Tests` {
         func `Samples are stored tick by tick, each tick's channels together`() throws {
             let signal = try `Signal Tests`.stereo(3)
             #expect(signal.samples == [0, 100, 1, 101, 2, 102])
-            #expect(signal.channel(0) == [0, 1, 2])
-            #expect(signal.channel(1) == [100, 101, 102])
-            #expect(signal[tick: 2, channel: 1] == 102)
+            #expect(try signal.channel(0) == [0, 1, 2])
+            #expect(try signal.channel(1) == [100, 101, 102])
+            #expect(try signal[tick: 2, channel: 1] == 102)
             #expect(try Signal(rate: `Signal Tests`.rate(), channels: [[0, 1, 2], [100, 101, 102]]) == signal)
         }
 
         @Test
         func `Setting one sample changes that sample alone`() throws {
             var signal = try `Signal Tests`.stereo(3)
-            signal[tick: 1, channel: 0] = -7
+            try signal.set(-7, tick: 1, channel: 0)
             #expect(signal.samples == [0, 100, -7, 101, 2, 102])
         }
 
@@ -57,7 +57,7 @@ extension `Signal Tests` {
         func `A signal of no ticks is empty and still has its channels`() throws {
             let signal = try `Signal Tests`.stereo(0)
             #expect(signal.isEmpty && signal.count == 0 && signal.channels == 2)
-            #expect(signal.channel(1).isEmpty)
+            #expect(try signal.channel(1).isEmpty)
             #expect(signal.duration == Rational(0))
         }
 

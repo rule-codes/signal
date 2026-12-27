@@ -23,7 +23,7 @@ extension Signal.Chroma where Sample: Comparable {
             case (.none, .none): first < second
             }
         }
-        ranked.removeSubrange(Swift.min(Swift.max(Int(bitPattern: count), 0), ranked.count)...)
+        ranked.removeLast(ranked.count - Swift.min(Signal.whole(count), ranked.count))
         return ranked
     }
 }

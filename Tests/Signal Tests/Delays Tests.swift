@@ -31,7 +31,7 @@ extension `Signal Tests` {
             let signal = try Signal<Double>(rate: try Rate(Integer(48_000)), channels: [[1, 0, 0, 0], [0, 0, 0, 0]])
             #expect(signal.combed(delay: .zero, feedback: 0.5, damping: 0) == signal)
             #expect(signal.dispersed(delay: .zero, gain: 0.5) == signal)
-            #expect(signal.combed(delay: Cardinal(UInt(1)), feedback: 0.5, damping: 0).channel(1).allSatisfy { $0 == 0 })
+            #expect(try signal.combed(delay: Cardinal(UInt(1)), feedback: 0.5, damping: 0).channel(1).allSatisfy { $0 == 0 })
         }
     }
 }

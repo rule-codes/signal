@@ -39,7 +39,7 @@ extension `Signal Tests` {
             #expect(one == other)
             #expect(one.samples.allSatisfy { $0 >= -1 && $0 < 1 })
             #expect(one.channels == 2 && one.count == 4_800)
-            #expect(one.channel(0) != one.channel(1))
+            #expect(try one.channel(0) != one.channel(1))
             var third = Seeded(state: 8)
             #expect(try Signal<Float>.noise(rate: rate, channels: 2, count: 4_800, using: &third) != one)
             #expect(throws: Signal<Float>.Error.channels) { try Signal<Float>.noise(rate: rate, channels: 0, count: 1, using: &first) }
@@ -56,18 +56,18 @@ extension `Signal Tests` {
         @Test
         func `A tone of one partial that never decays, struck whole, is the sine`() throws {
             let rate = try Rate(Integer(8_000))
-            let tone = Signal<Double>.tone([.init(frequency: 440, amplitude: 0.5, decay: .infinity)], attack: 0, rate: rate, count: 800)
+            let tone = try Signal<Double>.tone([.init(frequency: 440, amplitude: 0.5, decay: .infinity)], attack: 0, rate: rate, count: 800)
             #expect(tone.channels == 1 && tone.count == 800)
             let sine = (0..<800).map { 0.5 * Double.sin(2 * Double.pi * 440 * Double($0) / 8_000) }
-            #expect(zip(tone.channel(0), sine).allSatisfy { abs($0 - $1) < 1e-12 })
+            #expect(try zip(tone.channel(0), sine).allSatisfy { abs($0 - $1) < 1e-12 })
         }
 
         @Test
         func `A partial falls to 1 over e of its amplitude in its decay and rises over the attack`() throws {
             let rate = try Rate(Integer(1_000))
             let partial = Signal<Double>.Partial(frequency: 250, amplitude: 1, decay: 0.1)
-            let tone = Signal<Double>.tone([partial], attack: 0.004, rate: rate, count: 400)
-            let samples = tone.channel(0)
+            let tone = try Signal<Double>.tone([partial], attack: 0.004, rate: rate, count: 400)
+            let samples = try tone.channel(0)
             #expect(abs(samples[1] - 0.25 * Double.exp(-0.001 / 0.1)) < 1e-12)
             #expect(abs(samples[101] - Double.exp(-0.101 / 0.1)) < 1e-12)
         }
@@ -75,10 +75,10 @@ extension `Signal Tests` {
         @Test
         func `A partial is silent before its onset and starts there as from its own start`() throws {
             let rate = try Rate(Integer(1_000))
-            let late = Signal<Double>.tone([.init(frequency: 50, amplitude: 1, decay: 0.2, onset: 0.1)], attack: 0.002, rate: rate, count: 300)
-            let early = Signal<Double>.tone([.init(frequency: 50, amplitude: 1, decay: 0.2)], attack: 0.002, rate: rate, count: 200)
-            #expect(late.channel(0).prefix(100).allSatisfy { $0 == 0 })
-            #expect(zip(late.channel(0).dropFirst(100), early.channel(0)).allSatisfy { abs($0 - $1) < 1e-9 })
+            let late = try Signal<Double>.tone([.init(frequency: 50, amplitude: 1, decay: 0.2, onset: 0.1)], attack: 0.002, rate: rate, count: 300)
+            let early = try Signal<Double>.tone([.init(frequency: 50, amplitude: 1, decay: 0.2)], attack: 0.002, rate: rate, count: 200)
+            #expect(try late.channel(0).prefix(100).allSatisfy { $0 == 0 })
+            #expect(try zip(late.channel(0).dropFirst(100), early.channel(0)).allSatisfy { abs($0 - $1) < 1e-9 })
         }
 
         @Test
@@ -89,14 +89,14 @@ extension `Signal Tests` {
             still.glide = .init(from: 100, within: 0.02)
             var falling = plain
             falling.glide = .init(from: 300, within: 0.02)
-            let a = Signal<Double>.tone([plain], attack: 0, rate: rate, count: 4_800)
-            let b = Signal<Double>.tone([still], attack: 0, rate: rate, count: 4_800)
-            #expect(zip(a.channel(0), b.channel(0)).allSatisfy { abs($0 - $1) < 1e-12 })
-            let glide = Signal<Double>.tone([falling], attack: 0, rate: rate, count: 48_000).channel(0)
+            let a = try Signal<Double>.tone([plain], attack: 0, rate: rate, count: 4_800)
+            let b = try Signal<Double>.tone([still], attack: 0, rate: rate, count: 4_800)
+            #expect(try zip(a.channel(0), b.channel(0)).allSatisfy { abs($0 - $1) < 1e-12 })
+            let glide = try Signal<Double>.tone([falling], attack: 0, rate: rate, count: 48_000).channel(0)
             func crossings(_ samples: ArraySlice<Double>) -> Int {
                 zip(samples, samples.dropFirst()).filter { ($0 < 0) != ($1 < 0) }.count
             }
-            #expect(crossings(glide[0..<2_400]) > crossings(a.channel(0)[0..<2_400]))
+            #expect(try crossings(glide[0..<2_400]) > crossings(a.channel(0)[0..<2_400]))
             #expect(abs(crossings(glide[24_000..<48_000]) - 100) <= 1)
         }
     }
@@ -127,9 +127,9 @@ extension `Signal Tests` {
         func `A first difference keeps a step's edge only, and summing it up gives the signal back`() throws {
             let step = try Signal<Double>(rate: try Rate(Integer(1_000)), channels: [[0, 0, 1, 1, 1, 3], [1, 1, 1, 1, 1, 1]])
             let difference = step.differenced()
-            #expect(difference.channel(0) == [0, 0, 1, 0, 0, 2])
-            #expect(difference.channel(1) == [1, 0, 0, 0, 0, 0])
-            #expect(difference.channel(0).reduce(into: [Double]()) { $0.append(($0.last ?? 0) + $1) } == step.channel(0))
+            #expect(try difference.channel(0) == [0, 0, 1, 0, 0, 2])
+            #expect(try difference.channel(1) == [1, 0, 0, 0, 0, 0])
+            #expect(try difference.channel(0).reduce(into: [Double]()) { $0.append(($0.last ?? 0) + $1) } == step.channel(0))
         }
 
         @Test
@@ -145,7 +145,7 @@ extension `Signal Tests` {
         @Test
         func `The root mean square of a constant is its magnitude, of a full sine one over root two, of nothing zero`() throws {
             #expect(try `Signal Tests`.constant(-0.5, count: 10).rootMeanSquare == 0.5)
-            let sine = Signal<Double>.tone([.init(frequency: 10, amplitude: 1, decay: .infinity)], attack: 0, rate: try Rate(Integer(1_000)), count: 1_000)
+            let sine = try Signal<Double>.tone([.init(frequency: 10, amplitude: 1, decay: .infinity)], attack: 0, rate: try Rate(Integer(1_000)), count: 1_000)
             #expect(abs(sine.rootMeanSquare - 1 / 2.0.squareRoot()) < 1e-9)
             #expect(try `Signal Tests`.constant(1, count: 0).rootMeanSquare == 0)
         }
@@ -157,9 +157,9 @@ extension `Signal Tests` {
             let release = try Rational(numerator: 1, denominator: 10)
             #expect(try music.ducked(under: try `Signal Tests`.constant(0, count: 2_000), depth: 6, full: 0.5, attack: attack, release: release) == music)
             let ducked = try music.ducked(under: try `Signal Tests`.constant(0.5, count: 2_000), depth: 6, full: 0.5, attack: attack, release: release)
-            #expect(abs(ducked.channel(0)[1_999] - 0.8 * Double.math.pow(10, -6.0 / 20)) < 1e-9)
+            #expect(try abs(ducked.channel(0)[1_999] - 0.8 * Double.math.pow(10, -6.0 / 20)) < 1e-9)
             let half = try music.ducked(under: try `Signal Tests`.constant(0.25, count: 2_000), depth: 6, full: 0.5, attack: attack, release: release)
-            #expect(abs(half.channel(0)[1_999] - 0.8 * Double.math.pow(10, -3.0 / 20)) < 1e-6)
+            #expect(try abs(half.channel(0)[1_999] - 0.8 * Double.math.pow(10, -3.0 / 20)) < 1e-6)
             #expect(throws: Signal<Double>.Error.count) {
                 try music.ducked(under: try `Signal Tests`.constant(0.5, count: 10), depth: 6, full: 0.5, attack: attack, release: release)
             }
@@ -175,8 +175,8 @@ extension `Signal Tests` {
         func `A loop repeats the signal from its start and is cut at its length`() throws {
             let signal = try Signal<Double>(rate: try Rate(Integer(1_000)), channels: [[1, 2, 3], [4, 5, 6]])
             let looped = try signal.looped(to: 7)
-            #expect(looped.channel(0) == [1, 2, 3, 1, 2, 3, 1])
-            #expect(looped.channel(1) == [4, 5, 6, 4, 5, 6, 4])
+            #expect(try looped.channel(0) == [1, 2, 3, 1, 2, 3, 1])
+            #expect(try looped.channel(1) == [4, 5, 6, 4, 5, 6, 4])
             #expect(try signal.looped(to: 2).channel(0) == [1, 2])
             #expect(try signal.looped(to: 0).isEmpty)
             #expect(throws: Signal<Double>.Error.count) { try signal.cropped(from: 0, count: 0).looped(to: 1) }
@@ -197,7 +197,7 @@ extension `Signal Tests` {
             let bed = try `Signal Tests`.constant(0, count: 10)
             let cue = try Signal<Double>(rate: try Rate(Integer(1_000)), channels: [[1, 2, 3, 4]])
             let early = try bed.mixed(with: cue, starting: try Rational(numerator: -2, denominator: 1_000))
-            #expect(early.channel(0) == [3, 4, 0, 0, 0, 0, 0, 0, 0, 0])
+            #expect(try early.channel(0) == [3, 4, 0, 0, 0, 0, 0, 0, 0, 0])
             let gone = try bed.mixed(with: cue, starting: try Rational(numerator: -1, denominator: 1))
             #expect(gone == bed)
         }
@@ -210,7 +210,7 @@ extension `Signal Tests` {
             let rate = try Rate(Integer(8_000))
             let chord: [Pitch.Class] = [.c, .e, .g]
             let partials = chord.map { Signal<Double>.Partial(frequency: Pitch($0, octave: 4).frequency().underlying, amplitude: 0.3, decay: .infinity) }
-            let tone = Signal<Double>.tone(partials, attack: 0, rate: rate, count: 16_000)
+            let tone = try Signal<Double>.tone(partials, attack: 0, rate: rate, count: 16_000)
             let chroma = tone.chroma(octaves: 3...5, window: 4_096, hop: 2_048)
             #expect(Set(chroma.strongest(3)) == Set(chord))
             #expect(chroma.powers.count == 12)

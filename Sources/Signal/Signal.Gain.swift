@@ -26,7 +26,7 @@ extension Signal.Gain {
     }
 
     public var decibel: Signal<Sample>.Decibel {
-        Signal<Sample>.Decibel(Sample(20 * Double.math.log10(Swift.abs(Double(value)))))
+        Signal<Sample>.Decibel(Sample(20 * Double.math.log10(Double(value).magnitude)))
     }
 
     @inlinable

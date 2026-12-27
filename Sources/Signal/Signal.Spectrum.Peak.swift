@@ -18,16 +18,16 @@ extension Signal.Spectrum {
     public func peaks(strongest count: Cardinal, above floor: Signal.Decibel? = nil) -> [Peak] {
         let width = frequency(of: 1)
         var found: [Peak] = []
-        for bin in levels.indices.dropFirst().dropLast() {
+        for bin in levels.indices where bin > 0 && bin < levels.count - 1 {
             let (left, centre, right) = (levels[bin - 1].value, levels[bin].value, levels[bin + 1].value)
             guard centre > left, centre >= right else { continue }
-            let bend = left - 2 * centre + right
-            let offset = bend < 0 ? (left - right) / (2 * bend) : 0
+            let bend = left - (centre + centre) + right
+            let offset = bend < 0 ? (left - right) / (bend + bend) : 0
             let peak = Peak(frequency: (Sample(bin) + offset) * width, level: Signal.Decibel(centre - (left - right) * offset / 4))
             if let floor, peak.level < floor { continue }
             found.append(peak)
         }
         found.sort { $0.level > $1.level }
-        return Array(found.prefix(Int(clamping: count)))
+        return Array(found.prefix(Signal.whole(count)))
     }
 }

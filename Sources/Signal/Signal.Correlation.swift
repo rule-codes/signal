@@ -26,7 +26,12 @@ extension Signal.Correlation {
 
     @inlinable
     public var delay: Rational? {
-        guard let best = values.indices.max(by: { values[$0] < values[$1] }), values[best] > 0 else { return nil }
-        return delay(of: Ordinal(UInt(best)))
+        var most: Sample = 0
+        var best: Int?
+        for index in values.indices where values[index] > most {
+            most = values[index]
+            best = index
+        }
+        return best.map { delay(of: Ordinal(UInt(bitPattern: $0))) }
     }
 }

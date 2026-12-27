@@ -22,6 +22,7 @@ extension Signal.Spectrogram: Sendable where Sample: Sendable {}
 extension Signal.Spectrogram {
     public var mean: Signal.Spectrum? {
         guard let first = frames.first else { return nil }
+        for frame in frames where frame.levels.count != first.levels.count { return nil }
         let share = 1 / Sample(frames.count)
         let levels = first.levels.indices.map { bin in
             Signal.Decibel(frames.reduce(0) { $0 + $1.levels[bin].value } * share)
@@ -30,12 +31,12 @@ extension Signal.Spectrogram {
     }
 
     public func track(of partials: [Sample], spread: Sample = 0.01, margin: Sample = 3) -> [Signal.Decibel] {
-        frames.map { frame in
+        let whole: Sample = 1
+        return frames.map { frame in
             let power = partials.reduce(0.0) { sum, frequency in
-                let low = frame.bin(from: frequency * (1 - spread) - margin)
-                let high = Swift.min(frame.bin(from: frequency * (1 + spread) + margin) + 1, frame.levels.count)
-                guard low < high else { return sum }
-                let loudest = frame.levels[low..<high].reduce(-Sample.infinity) { Swift.max($0, $1.value) }
+                let low = frame.bin(from: frequency * (whole - spread) - margin)
+                let high = Swift.min(frame.bin(from: frequency * (whole + spread) + margin) + 1, frame.levels.count)
+                let loudest = frame.levels[low..<Swift.max(low, high)].reduce(-Sample.infinity) { Swift.max($0, $1.value) }
                 return sum + Double.math.pow(10, Double(loudest) / 10)
             }
             return Signal.Decibel(Sample(10 * Double.math.log10(power + 1e-18)))

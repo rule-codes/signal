@@ -21,15 +21,13 @@ extension Signal.Bus: Sendable where Sample: Sendable {}
 extension Signal.Bus {
     @inlinable
     public mutating func lay(_ signal: Signal<Sample>, at instant: Rational, gain: Signal<Sample>.Gain = .unity, pan: Signal<Sample>.Pan = .middle) {
-        let samples = signal.channel(Ordinal.zero)
-        let from = rate.nearest(to: instant)
-        guard from < Integer(left.count), from > -Integer(samples.count), let start = from.exactly(Int.self) else { return }
+        let samples = signal.column(0)
+        let start = Swift.min(Swift.max(rate.nearest(to: instant).clamped(Int.self), -samples.count), left.count)
         let first = Swift.max(0, -start)
         let last = Swift.min(samples.count, left.count - start)
-        guard first < last else { return }
         let toLeft = gain.value * pan.gains.left.value
         let toRight = gain.value * pan.gains.right.value
-        for index in (first..<last) {
+        for index in first..<last {
             left[start + index] += toLeft * samples[index]
             right[start + index] += toRight * samples[index]
         }
@@ -39,9 +37,9 @@ extension Signal.Bus {
     public func signal() -> Signal<Sample> {
         var storage: [Sample] = []
         storage.reserveCapacity(left.count * 2)
-        for index in left.indices {
-            storage.append(left[index])
-            storage.append(right[index])
+        for (left, right) in Swift.zip(left, right) {
+            storage.append(left)
+            storage.append(right)
         }
         return Signal<Sample>(rate: rate, wide: 2, storage: storage)
     }

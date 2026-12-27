@@ -22,7 +22,9 @@
             Self.record("Signal.limited(below:peaks:ahead:release:)", expected: 4) {
                 do { Benchmark.consume(try tone.limited(below: 0.3, peaks: peaks, ahead: 4, release: release)) } catch {}
             }
-            Self.record("Signal.levels(every:)", expected: 70) { Benchmark.consume(tone.levels(every: 8)) }
+            Self.record("Signal.levels(every:)", expected: 70) {
+                do { Benchmark.consume(try tone.levels(every: 8)) } catch {}
+            }
             Self.record("Signal.silences(below:longerThan:)", expected: 101) {
                 Benchmark.consume(tone.silences(below: -40, longerThan: attack))
             }
@@ -40,7 +42,7 @@
                 } catch {}
             }
             Self.record("Signal.level(over:from:to:every:floor:within:)", expected: 187) {
-                Benchmark.consume(tone.level(over: tone, from: 50, to: 200, every: 8, floor: -70, within: nil))
+                do { Benchmark.consume(try tone.level(over: tone, from: 50, to: 200, every: 8, floor: -70, within: nil)) } catch {}
             }
         }
 
@@ -63,10 +65,13 @@
                 Benchmark.consume(tone.chroma(octaves: 4...4, tuning: .standard, window: 16, hop: 16))
             }
             Self.record("Signal.tone(_:attack:rate:count:)", expected: 1) {
-                Benchmark.consume(Signal<Double>.tone(partials, attack: 0.01, rate: rate, count: 64))
+                do { Benchmark.consume(try Signal<Double>.tone(partials, attack: 0.01, rate: rate, count: 64)) } catch {}
             }
             Self.record("Signal.Spectrogram.init(rate:centres:frames:)", expected: 0) {
                 Benchmark.consume(Signal<Double>.Spectrogram(rate: rate, centres: spectrogram.centres, frames: spectrogram.frames))
+            }
+            Self.record("Signal.Spectrum.Peak.init(frequency:level:)", expected: 0) {
+                Benchmark.consume(Signal<Double>.Spectrum.Peak(frequency: 125, level: -3))
             }
             Self.record("Signal.Spectrogram.mean", expected: 38) { Benchmark.consume(spectrogram.mean) }
             Self.record("Signal.Spectrogram.track(of:spread:margin:)", expected: 22) {

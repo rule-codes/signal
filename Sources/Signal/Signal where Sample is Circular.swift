@@ -9,18 +9,20 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         var low = [Sample](repeating: 0, count: wide)
         var band = [Sample](repeating: 0, count: wide)
         var result = storage
-        for start in stride(from: 0, to: storage.count, by: wide) {
-            let f = 2 * Sample.sin(Sample.pi * cutoff(Ordinal(UInt(start / wide))) / rate)
+        for start in places(of: 0) {
+            let turn = Sample.sin(Sample.pi * cutoff(Ordinal(UInt(bitPattern: start / wide))) / rate)
+            let f = turn + turn
             for channel in low.indices {
                 let index = start + channel
                 low[channel] += f * band[channel]
                 let high = storage[index] - low[channel] - damping * band[channel]
                 band[channel] += f * high
-                switch pass {
-                case .low: result[index] = low[channel]
-                case .band: result[index] = band[channel]
-                case .high: result[index] = high
-                }
+                result[index] =
+                    switch pass {
+                    case .low: low[channel]
+                    case .band: band[channel]
+                    case .high: high
+                    }
             }
         }
         return Self(rate: self.rate, wide: wide, storage: result)
@@ -29,15 +31,13 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
     @inlinable
     public func power(at frequency: Sample, window: Cardinal, hop: Cardinal) -> Sample {
         let rate = self.rate.frequency.approximation(as: Sample.self)
-        let length = Int(bitPattern: window)
-        let step = Swift.max(Int(bitPattern: hop), 1)
+        guard let length = Int(exactly: window), length > 0, length <= long else { return 0 }
+        let step = Swift.max(Self.whole(hop), 1)
         let goertzel = Fourier.Goertzel(frequency: frequency / rate)
-        let mono = stride(from: 0, to: storage.count, by: wide).map { storage[$0..<$0 + wide].reduce(0, +) }
+        let mono = rows { $0.reduce(0, +) }
         var total: Sample = 0
-        var start = 0
-        while length > 0, start + length <= long {
+        for start in Swift.stride(from: 0, through: mono.count - length, by: step) {
             total += goertzel.power(of: mono[start..<start + length])
-            start += step
         }
         return total
     }
@@ -48,7 +48,7 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         let left = pan.gains.left.value
         let right = pan.gains.right.value
         var result: [Sample] = []
-        result.reserveCapacity(long * 2)
+        result.reserveCapacity(storage.count * 2)
         for sample in storage {
             result.append(sample * left)
             result.append(sample * right)
@@ -59,9 +59,10 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
 
 extension Signal where Sample: BinaryFloatingPoint {
     @inlinable
-    public static func tone(_ partials: [Partial], attack: Double, rate: Rate, count: Cardinal) -> Self {
+    public static func tone(_ partials: [Partial], attack: Double, rate: Rate, count: Cardinal) throws(Error) -> Self {
+        guard let long = Int(exactly: count) else { throw .count }
         let hertz = rate.frequency.approximation(as: Double.self)
-        let storage = (0..<Int(bitPattern: count)).map { tick -> Sample in
+        let storage = (0..<long).map { tick -> Sample in
             let time = Double(tick) / hertz
             let sum = partials.reduce(0.0) { sum, partial in
                 let local = time - partial.onset
@@ -97,22 +98,22 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular {
         every hop: Cardinal,
         floor: Decibel = -70,
         within: Decibel? = nil
-    ) -> [Decibel?] {
-        precondition(rate == other.rate, "two signals are compared at one rate")
+    ) throws(Error) -> [Decibel?] {
+        guard rate == other.rate else { throw .rate }
         func first(_ signal: Self) -> Self {
             guard signal.channels > 1 else { return signal }
-            return Self(rate: signal.rate, wide: 1, storage: signal.channel(0))
+            return Self(rate: signal.rate, wide: 1, storage: signal.column(0))
         }
-        let mine = first(self).band(from: low, to: high).levels(every: hop)
-        let theirs = first(other).band(from: low, to: high).levels(every: hop)
+        let mine = try first(self).band(from: low, to: high).levels(every: hop)
+        let theirs = try first(other).band(from: low, to: high).levels(every: hop)
         var least = floor.amplitude
         let own = least
         if let within {
-            let sounding = mine.channel(0).filter { $0 > own }.sorted()
-            if !sounding.isEmpty { least = Swift.max(least, sounding[sounding.count / 2] / within.amplitude) }
+            let sounding = mine.samples.filter { $0 > own }.sorted()
+            if let middle = sounding.dropFirst(sounding.count / 2).first { least = Swift.max(least, middle / within.amplitude) }
         }
         let quiet = least
-        return Swift.zip(mine.channel(0), theirs.channel(0)).map { a, b in
+        return Swift.zip(mine.samples, theirs.samples).map { a, b in
             guard a > quiet, b > own else { return nil }
             return Decibel(Sample(20 * Double.math.log10(Double(a / b))))
         }

@@ -21,7 +21,10 @@ extension Signal: Sendable where Sample: Sendable {}
 
 extension Signal {
     @usableFromInline
-    internal var wide: Int { Int(bitPattern: channels) }
+    internal var wide: Int {
+        let count = Int(bitPattern: channels)
+        return count > 0 ? count : 1
+    }
 
     @usableFromInline
     internal var long: Int { storage.count / wide }
@@ -29,37 +32,49 @@ extension Signal {
     @usableFromInline
     internal init(rate: Rate, wide: Int, storage: [Sample]) {
         self.rate = rate
-        self.channels = Cardinal(UInt(wide))
+        self.channels = Cardinal(UInt(bitPattern: wide))
         self.storage = storage
     }
 
     @usableFromInline
-    internal static func filled<Failure: Swift::Error>(
-        rate: Rate,
-        wide: Int,
-        long: Int,
-        _ sample: (_ tick: Int, _ channel: Int) throws(Failure) -> Sample
-    ) throws(Failure) -> Self {
-        var storage: [Sample] = []
-        storage.reserveCapacity(wide * long)
-        for tick in 0..<long {
-            for channel in 0..<wide {
-                storage.append(try sample(tick, channel))
-            }
-        }
-        return Self(rate: rate, wide: wide, storage: storage)
+    internal static func shape(channels: Cardinal, count: Cardinal) throws(Error) -> (wide: Int, long: Int, total: Int) {
+        guard let wide = Int(exactly: channels), wide > 0 else { throw .channels }
+        guard let long = Int(exactly: count), long >= 0 else { throw .count }
+        let (total, overflow) = wide.multipliedReportingOverflow(by: long)
+        guard !overflow, total >= 0 else { throw .count }
+        return (wide, long, total)
+    }
+
+    @inlinable
+    @inline(__always)
+    internal func rows<Result>(_ body: (ArraySlice<Sample>) -> Result) -> [Result] {
+        let wide = wide
+        return places(of: 0).map { body(storage[$0..<$0 + wide]) }
+    }
+
+    @inlinable
+    internal func places(of channel: Int) -> StrideTo<Int> { Swift.stride(from: channel, to: storage.count, by: wide) }
+
+    @usableFromInline
+    internal static func whole(_ count: Cardinal) -> Int {
+        let whole = Int(clamping: count)
+        return whole > 0 ? whole : 0
+    }
+
+    @inlinable
+    internal func column(_ offset: Int) -> [Sample] {
+        var result: [Sample] = []
+        result.reserveCapacity(long)
+        for index in places(of: offset) { result.append(storage[index]) }
+        return result
     }
 }
 
 extension Signal {
     @inlinable
     public init(rate: Rate, channels: Cardinal, count: Cardinal, repeating sample: Sample) throws(Error) {
-        let wide = Int(bitPattern: channels)
-        let long = Int(bitPattern: count)
-        guard wide > 0 else { throw .channels }
-        let (total, overflow) = wide.multipliedReportingOverflow(by: long)
-        guard !overflow, long >= 0 else { throw .count }
-        self.init(rate: rate, wide: wide, storage: [Sample](repeating: sample, count: total))
+        let shape = try Self.shape(channels: channels, count: count)
+        self.init(rate: rate, wide: shape.wide, storage: [Sample](repeating: sample, count: shape.total))
     }
 
     @inlinable
@@ -69,28 +84,34 @@ extension Signal {
         count: Cardinal,
         _ sample: (_ tick: Ordinal, _ channel: Ordinal) -> Sample
     ) throws(Error) {
-        let wide = Int(bitPattern: channels)
-        let long = Int(bitPattern: count)
-        guard wide > 0 else { throw .channels }
-        guard long >= 0, !wide.multipliedReportingOverflow(by: long).overflow else { throw .count }
-        self = Self.filled(rate: rate, wide: wide, long: long) { tick, channel in
-            sample(Ordinal(UInt(tick)), Ordinal(UInt(channel)))
+        let shape = try Self.shape(channels: channels, count: count)
+        var storage: [Sample] = []
+        storage.reserveCapacity(shape.total)
+        for tick in 0..<shape.long {
+            for channel in 0..<shape.wide {
+                storage.append(sample(Ordinal(UInt(bitPattern: tick)), Ordinal(UInt(bitPattern: channel))))
+            }
         }
+        self.init(rate: rate, wide: shape.wide, storage: storage)
     }
 
     @inlinable
     public init(rate: Rate, channels: [[Sample]]) throws(Error) {
         guard let first = channels.first else { throw .channels }
         guard channels.allSatisfy({ $0.count == first.count }) else { throw .count }
-        self = Self.filled(rate: rate, wide: channels.count, long: first.count) { tick, channel in
-            channels[channel][tick]
+        let shape = try Self.shape(channels: Cardinal(UInt(bitPattern: channels.count)), count: Cardinal(UInt(bitPattern: first.count)))
+        var storage: [Sample] = []
+        storage.reserveCapacity(shape.total)
+        for tick in first.indices {
+            for channel in channels { storage.append(channel[tick]) }
         }
+        self.init(rate: rate, wide: shape.wide, storage: storage)
     }
 }
 
 extension Signal {
     @inlinable
-    public var count: Cardinal { Cardinal(UInt(long)) }
+    public var count: Cardinal { Cardinal(UInt(bitPattern: long)) }
 
     @inlinable
     public var isEmpty: Bool { storage.isEmpty }
@@ -103,25 +124,27 @@ extension Signal {
 
     @inlinable
     public subscript(tick tick: Ordinal, channel channel: Ordinal) -> Sample {
-        get {
-            precondition(tick < Ordinal(count) && channel < Ordinal(channels), "A sample position lies inside its signal")
-            let row = Int(bitPattern: tick)
-            let column = Int(bitPattern: channel)
-            return storage[row * wide + column]
-        }
-        set {
-            precondition(tick < Ordinal(count) && channel < Ordinal(channels), "A sample position lies inside its signal")
-            let row = Int(bitPattern: tick)
-            let column = Int(bitPattern: channel)
-            storage[row * wide + column] = newValue
-        }
+        get throws(Error) { storage[try place(tick: tick, channel: channel)] }
     }
 
     @inlinable
-    public func channel(_ channel: Ordinal) -> [Sample] {
-        precondition(channel < Ordinal(channels), "A channel lies inside its signal")
-        let offset = Int(bitPattern: channel)
-        return (0..<long).map { storage[$0 * wide + offset] }
+    public mutating func set(_ sample: Sample, tick: Ordinal, channel: Ordinal) throws(Error) {
+        storage[try place(tick: tick, channel: channel)] = sample
+    }
+
+    @inlinable
+    public func channel(_ channel: Ordinal) throws(Error) -> [Sample] {
+        guard channel < Ordinal(channels) else { throw .bounds }
+        return column(Int(bitPattern: channel))
+    }
+
+    @inlinable
+    internal func place(tick: Ordinal, channel: Ordinal) throws(Error) -> Int {
+        guard channel < Ordinal(channels) else { throw .bounds }
+        let (start, overflow) = Int(bitPattern: tick).multipliedReportingOverflow(by: Int(bitPattern: channels))
+        let place = start &+ Int(bitPattern: channel)
+        guard !overflow, place >= 0, place < storage.count else { throw .bounds }
+        return place
     }
 }
 
@@ -158,27 +181,29 @@ extension Signal {
 extension Signal {
     @inlinable
     public func cropped(from start: Ordinal, count: Cardinal) throws(Error) -> Self {
-        let first = Int(bitPattern: start)
-        let length = Int(bitPattern: count)
+        guard let first = Int(exactly: start), let length = Int(exactly: count) else { throw .bounds }
         guard first >= 0, length >= 0, first <= long, length <= long - first else { throw .bounds }
-        return Self(rate: rate, wide: wide, storage: Array(storage[(first * wide)..<((first + length) * wide)]))
+        let from = first * wide
+        return Self(rate: rate, wide: wide, storage: Array(storage[from..<from + length * wide]))
     }
 
     @inlinable
     public func padded(before: Cardinal = .zero, after: Cardinal = .zero, with sample: Sample) throws(Error) -> Self {
-        let front = Int(bitPattern: before)
-        let back = Int(bitPattern: after)
-        guard front >= 0, back >= 0 else { throw .count }
+        guard let front = Int(exactly: before), let back = Int(exactly: after), front >= 0, back >= 0 else { throw .count }
         let (ticks, first) = front.addingReportingOverflow(back)
-        let (total, second) = ticks.addingReportingOverflow(long)
-        guard !first, !second, !total.multipliedReportingOverflow(by: wide).overflow else { throw .count }
+        let (sum, second) = ticks.addingReportingOverflow(long)
+        let (total, third) = sum.multipliedReportingOverflow(by: wide)
+        guard !first, !second, !third else { throw .count }
         var result: [Sample] = []
-        result.reserveCapacity(total * wide)
-        result.append(contentsOf: repeatElement(sample, count: front * wide))
+        result.reserveCapacity(total)
+        result.append(contentsOf: held(sample, ticks: front))
         result.append(contentsOf: storage)
-        result.append(contentsOf: repeatElement(sample, count: back * wide))
+        result.append(contentsOf: held(sample, ticks: back))
         return Self(rate: rate, wide: wide, storage: result)
     }
+
+    @inlinable
+    internal func held(_ sample: Sample, ticks: Int) -> Repeated<Sample> { repeatElement(sample, count: ticks * wide) }
 
     @inlinable
     public func appending(_ other: Self) throws(Error) -> Self {
@@ -196,23 +221,22 @@ extension Signal {
     ) throws(Error) -> Self {
         guard rate == other.rate else { throw .rate }
         guard channels == other.channels else { throw .channels }
-        let first = Int(bitPattern: start)
-        guard first >= 0 else { throw .count }
-        let (end, overflow) = first.addingReportingOverflow(other.long)
-        guard !overflow, !end.multipliedReportingOverflow(by: wide).overflow else { throw .count }
+        guard let first = Int(exactly: start) else { throw .count }
+        let (sum, overflow) = first.addingReportingOverflow(other.long)
+        let (end, excess) = sum.multipliedReportingOverflow(by: wide)
+        guard !overflow, !excess else { throw .count }
         var result: [Sample] = []
-        result.reserveCapacity(Swift.max(storage.count, end * wide))
+        result.reserveCapacity(Swift.max(storage.count, end))
         result.append(contentsOf: storage)
-        if first > long {
-            result.append(contentsOf: repeatElement(gap, count: (first - long) * wide))
-        }
-        let offset = first * wide
-        for index in other.storage.indices {
-            if offset + index < result.count {
-                result[offset + index] = combine(result[offset + index], other.storage[index])
+        if first > long { result.append(contentsOf: held(gap, ticks: first - long)) }
+        var place = first * wide
+        for sample in other.storage {
+            if place < result.count {
+                result[place] = combine(result[place], sample)
             } else {
-                result.append(other.storage[index])
+                result.append(sample)
             }
+            place += 1
         }
         return Self(rate: rate, wide: wide, storage: result)
     }
@@ -221,14 +245,13 @@ extension Signal {
 extension Signal {
     @inlinable
     public func looped(to count: Cardinal) throws(Error) -> Self {
-        let length = Int(bitPattern: count)
-        guard length >= 0, !length.multipliedReportingOverflow(by: wide).overflow else { throw .count }
-        guard length > 0 else { return Self(rate: rate, wide: wide, storage: []) }
-        guard long > 0 else { throw .count }
+        let total = try Self.shape(channels: channels, count: count).total
+        guard total > 0 else { return Self(rate: rate, wide: wide, storage: []) }
+        guard !storage.isEmpty else { throw .count }
         var result: [Sample] = []
-        result.reserveCapacity(length * wide)
-        while result.count < length * wide {
-            result.append(contentsOf: storage.prefix(length * wide - result.count))
+        result.reserveCapacity(total)
+        while result.count < total {
+            result.append(contentsOf: storage.prefix(total - result.count))
         }
         return Self(rate: rate, wide: wide, storage: result)
     }

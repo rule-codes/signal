@@ -1,55 +1,58 @@
 extension Signal where Sample: BinaryFloatingPoint {
     public func silences(below level: Decibel = -40, longerThan least: Rational) -> [Range<Rational>] {
-        let width = if let hundredth = rate.nearest(to: 0.01)?.exactly(Int.self) { Swift.max(1, hundredth) } else { 1 }
+        let width = stretch(rate.frequency.approximation(as: Double.self) / 100)
         let floor = Double(level.power)
-        let quiet = Swift.stride(from: 0, to: long, by: width).map { start in
-            let window = storage[(start * wide)..<(Swift.min(long, start + width) * wide)]
-            let power = window.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(window.count)
-            return (start, power < floor)
-        }
         var silences: [Range<Rational>] = []
         var first: Int?
-        for (start, isQuiet) in quiet + [(long, false)] {
+        var start = 0
+        for isQuiet in powers(every: width, { $0 < floor }) + [false] {
             if isQuiet {
                 first = first ?? start
             } else if let from = first {
-                let span = rate.start(of: Integer(from))..<rate.start(of: Integer(start))
-                if span.upperBound - span.lowerBound > least { silences.append(span) }
+                let (begin, end) = (rate.start(of: Integer(from)), rate.start(of: Integer(start)))
+                if end - begin > least { silences.append(begin..<Swift.max(begin, end)) }
                 first = nil
             }
+            start = Swift.min(long, start + width)
         }
         return silences
     }
 
-    public func levels(every hop: Cardinal) -> Self {
-        let length = Swift.max(1, Int(bitPattern: hop))
-        let levels = Swift.stride(from: 0, to: long, by: length).map { start in
-            let stretch = storage[(start * wide)..<(Swift.min(long, start + length) * wide)]
-            return Sample((stretch.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(stretch.count)).squareRoot())
-        }
+    public func levels(every hop: Cardinal) throws(Error) -> Self {
+        let frequency = rate.frequency
         let slower: Rate
-        do {
-            let frequency = rate.frequency
-            slower = try Rate(Rational(numerator: frequency.numerator, denominator: frequency.denominator * Integer(length)))
+        do throws(Rate.Error) {
+            slower = try Rate(frequency.numerator, per: frequency.denominator * Integer(UInt(bitPattern: Int(bitPattern: hop))))
         } catch {
-            preconditionFailure("a positive rate over a positive number of ticks is a rate")
+            throw .count
         }
+        let levels = powers(every: Self.whole(hop)) { Sample($0.squareRoot()) }
         return Self(rate: slower, wide: 1, storage: levels)
     }
 
-    public func onset(near instant: Rational, within reach: Rational) -> Rational? {
-        guard long > 1 else { return nil }
-        let mean = (0..<long).map { tick in
-            storage[(tick * wide)..<((tick + 1) * wide)].reduce(0.0) { $0 + Double($1) } / Double(wide)
+    internal func powers<Result>(every ticks: Int, _ result: (Double) -> Result) -> [Result] {
+        let size = (ticks < long ? Swift.max(ticks, 1) : Swift.max(long, 1)) * wide
+        return Swift.stride(from: 0, to: storage.count, by: size).map { start in
+            let stretch = storage[start..<Swift.min(start + size, storage.count)]
+            return result(stretch.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(stretch.count))
         }
-        let low = rate.index(at: instant - reach)
-        let high = rate.started(before: instant + reach)
-        guard let first = Swift.max(low, Integer(1)).exactly(Int.self),
-            let last = Swift.min(high, Integer(long - 1)).exactly(Int.self),
-            first <= last
-        else { return nil }
-        let rising = (first...last).max { mean[$0] - mean[$0 - 1] < mean[$1] - mean[$1 - 1] }
-        guard let rising, mean[rising] > mean[rising - 1] else { return nil }
+    }
+
+    public func onset(near instant: Rational, within reach: Rational) -> Rational? {
+        let mean = rows { $0.reduce(0.0) { $0 + Double($1) } / Double(wide) }
+        let first = Swift.max(1, rate.index(at: instant - reach).clamped(Int.self))
+        let last = Swift.min(mean.count - 1, rate.started(before: instant + reach).clamped(Int.self))
+        guard first <= last else { return nil }
+        var most = 0.0
+        var rising: Int?
+        for tick in first...last {
+            let rise = mean[tick] - mean[tick - 1]
+            if rise > most {
+                most = rise
+                rising = tick
+            }
+        }
+        guard let rising else { return nil }
         return rate.start(of: Integer(rising))
     }
 }

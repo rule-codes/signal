@@ -26,8 +26,6 @@ extension Signal.Spectrum {
     internal func bin(from frequency: Sample) -> Int {
         let width = self.frequency(of: 1)
         let position = (frequency / width).rounded(.up)
-        guard position > 0 else { return 0 }
-        guard position < Sample(levels.count) else { return levels.count }
-        return Int(position)
+        return Swift.min(Int(Swift.max(0, Swift.min(position, Sample(levels.count)))), levels.count)
     }
 }

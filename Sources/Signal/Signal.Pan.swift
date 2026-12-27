@@ -35,7 +35,8 @@ extension Signal.Pan {
 
     @inlinable
     public var gains: (left: Signal<Sample>.Gain, right: Signal<Sample>.Gain) {
-        let turn = (position + 1) * Sample.pi / 4
+        let whole: Sample = 1
+        let turn = (position + whole) * Sample.pi / 4
         let root: Sample = 2
         return (Signal<Sample>.Gain(root.squareRoot() * Sample.cos(turn)), Signal<Sample>.Gain(root.squareRoot() * Sample.sin(turn)))
     }

@@ -25,9 +25,9 @@ extension Signal.Window {
             case .blackman: (0.42, 0.5, 0.08)
             }
         let span = Weight(length - 1)
-        let half = (0..<(length + 1) / 2).map { tick in
-            let angle = 2 * Weight.pi * Weight(tick) / span
-            return a0 - a1 * Weight.cos(angle) + a2 * Weight.cos(2 * angle)
+        let half = (0..<length / 2 + length % 2).map { tick in
+            let angle = (Weight.pi + Weight.pi) * Weight(tick) / span
+            return a0 - a1 * Weight.cos(angle) + a2 * Weight.cos(angle + angle)
         }
         return half + half.prefix(length / 2).reversed()
     }

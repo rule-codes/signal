@@ -18,18 +18,14 @@ extension Signal.Intonation: Sendable where Sample: Sendable {}
 
 extension Signal.Intonation {
     public var median: Sample? {
-        guard let median = Signal.percentile(values(ArraySlice(cents)), 50) else { return nil }
-        return Sample(median)
+        Signal.percentile(values(ArraySlice(cents)), 50).map { Sample($0) }
     }
 
     public var spread: Sample? {
-        let all = values(ArraySlice(cents))
-        guard let low = Signal.percentile(all, 5), let high = Signal.percentile(all, 95) else { return nil }
-        return Sample(high - low)
+        Signal.spread(values(ArraySlice(cents))).map { Sample($0) }
     }
 
     public var drift: Sample? {
-        guard cents.count >= 3 else { return nil }
         let third = cents.count / 3
         guard let early = Signal.percentile(values(cents.prefix(third)), 50),
             let late = Signal.percentile(values(cents.suffix(third)), 50)

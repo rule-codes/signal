@@ -25,6 +25,7 @@ extension Signal.Intonation {
     public func vibrato(window: Rational, every hop: Rational) -> [Signal.Vibrato] {
         let width = window.approximation(as: Double.self)
         let step = hop.approximation(as: Double.self)
+        let instants = instants.prefix(cents.count)
         guard width > 0, step > 0, let first = instants.first, let last = instants.last else { return [] }
         let times = instants.map { $0.approximation(as: Double.self) }
         let start = first.approximation(as: Double.self)
@@ -36,9 +37,9 @@ extension Signal.Intonation {
             while low < times.count, times[low] < from - 1e-9 { low += 1 }
             var high = low
             while high < times.count, times[high] <= from + width + 1e-9 { high += 1 }
-            if high - low >= 8, let fit = Self.fit(times[low..<high], cents[low..<high]) {
+            if high - low >= 8, let fit = Self.fit(times.prefix(high).dropFirst(low), cents.prefix(high).dropFirst(low)) {
                 let centre = from + width / 2
-                let instant = instants[low..<high].min { abs($0.approximation(as: Double.self) - centre) < abs($1.approximation(as: Double.self) - centre) }
+                let instant = instants.prefix(high).dropFirst(low).min { ($0.approximation(as: Double.self) - centre).magnitude < ($1.approximation(as: Double.self) - centre).magnitude }
                 if let instant {
                     result.append(
                         Signal.Vibrato(instant: instant, rate: Sample(fit.rate), depth: Sample(fit.depth), unrest: Sample(fit.unrest))
@@ -95,7 +96,7 @@ extension Signal.Intonation {
         guard let best else { return nil }
         let omega = 2 * Double.pi * best.rate
         let rest = Swift.zip(times, flat).map { $1 - best.a * Double.math.sin(omega * $0) - best.b * Double.math.cos(omega * $0) }
-        guard let low = Signal.percentile(rest, 5), let high = Signal.percentile(rest, 95) else { return nil }
-        return (best.rate, (best.a * best.a + best.b * best.b).squareRoot(), high - low)
+        let depth = (best.a * best.a + best.b * best.b).squareRoot()
+        return Signal.spread(rest).map { (best.rate, depth, $0) }
     }
 }

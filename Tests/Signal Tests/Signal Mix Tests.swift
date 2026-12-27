@@ -15,8 +15,8 @@ extension `Signal Tests` {
             let mixed = try mix.mixed(bed, under: key)
             let ducked = try bed.ducked(under: key, depth: 6, full: 0.2, attack: attack, release: .half, ahead: mix.ahead, hold: mix.hold)
             #expect(mixed == (try ducked.mixed(with: key)))
-            #expect(mixed.channel(0)[100] == 0.5)
-            #expect(mixed.channel(0)[999] < 1.1)
+            #expect(try mixed.channel(0)[100] == 0.5)
+            #expect(try mixed.channel(0)[999] < 1.1)
         }
 
         @Test
@@ -56,7 +56,7 @@ extension `Signal Tests` {
             let beside = try Signal<Float>(rate: rate, channels: 2, count: 1000, repeating: 0.25)
             let key = try Signal<Float>(rate: rate, channels: 1, count: 1000, repeating: 0)
             let silent = try Signal<Float>.Mix().under(bed, with: beside, key: key)
-            #expect(silent.channel(0)[999] == 0.75)
+            #expect(try silent.channel(0)[999] == 0.75)
             let loud = try Signal<Float>(rate: rate, channels: 1, count: 1000, repeating: 0.8)
             let mix = Signal<Float>.Mix(depth: 12, attack: 0.01, aside: 6)
             let under = try mix.under(bed, with: beside, key: loud).channel(0)[999]
@@ -75,8 +75,8 @@ extension `Signal Tests` {
             let under = try mix.under(bed, with: beside, key: key)
             let middle = try key.panned(0)
             #expect(mixed.channels == 2 && mixed.count == key.count)
-            #expect(abs(mixed.channel(0)[999] - under.channel(0)[999] - middle.channel(0)[999]) < 1e-6)
-            #expect(abs(mixed.channel(1)[999] - under.channel(1)[999] - middle.channel(1)[999]) < 1e-6)
+            #expect(try abs(mixed.channel(0)[999] - under.channel(0)[999] - middle.channel(0)[999]) < 1e-6)
+            #expect(try abs(mixed.channel(1)[999] - under.channel(1)[999] - middle.channel(1)[999]) < 1e-6)
         }
 
         @Test

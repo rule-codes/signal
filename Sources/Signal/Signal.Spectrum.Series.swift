@@ -22,6 +22,7 @@ extension Signal.Spectrum.Series {
     @inlinable
     public func frequency(of n: Cardinal) -> Sample {
         let n = Sample(Int(bitPattern: n))
-        return n * fundamental * (1 + inharmonicity * n * n).squareRoot()
+        let whole: Sample = 1
+        return n * fundamental * (whole + inharmonicity * n * n).squareRoot()
     }
 }

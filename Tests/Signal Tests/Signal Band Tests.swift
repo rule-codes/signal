@@ -22,8 +22,8 @@ extension `Signal Tests` {
         @Test
         func `What the other holds outside the band counts for less`() throws {
             let voice = try Self.tone(1000, 0.5)
-            let inside = try #require(voice.level(over: Self.tone(1000, 0.5), from: 300, to: 3400, every: 4800)[9])
-            let below = try #require(voice.level(over: Self.tone(50, 0.5), from: 300, to: 3400, every: 4800)[9])
+            let inside = try #require(try voice.level(over: Self.tone(1000, 0.5), from: 300, to: 3400, every: 4800)[9])
+            let below = try #require(try voice.level(over: Self.tone(50, 0.5), from: 300, to: 3400, every: 4800)[9])
             #expect(abs(inside.value) < 0.01)
             #expect(below.value > 20)
         }

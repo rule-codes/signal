@@ -48,10 +48,11 @@ extension `Signal Tests` {
             let one = try single.slips(of: 240, from: .zero, to: Self.seconds(400))
             #expect(one.periods >= Cardinal(19))
             #expect(one.split == Cardinal.zero)
+            #expect(one.shares.count >= 19)
             #expect(one.shares.allSatisfy { $0 > 0.95 })
             let double = try Self.bursts(at: [30, 130], period: 200, periods: 20)
             let two = try double.slips(of: 240, from: .zero, to: Self.seconds(400))
-            #expect(two.split == Cardinal(UInt(two.shares.count)))
+            #expect(two.shares.count >= 19 && two.split == Cardinal(UInt(two.shares.count)))
             #expect(two.shares.allSatisfy { Swift.abs($0 - 0.5) < 0.1 })
         }
 

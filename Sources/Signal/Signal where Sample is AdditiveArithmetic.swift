@@ -6,9 +6,8 @@ extension Signal where Sample: AdditiveArithmetic {
 
     @inlinable
     public func fitted(to count: Cardinal) throws(Error) -> Self {
-        let length = Int(bitPattern: count)
-        guard length > long else { return try cropped(from: 0, count: count) }
-        return try padded(after: Cardinal(UInt(length - long)), with: .zero)
+        guard let length = Int(exactly: count), length > long else { return try cropped(from: 0, count: count) }
+        return try padded(after: Cardinal(UInt(bitPattern: length - long)), with: .zero)
     }
 
     @inlinable
@@ -20,8 +19,11 @@ extension Signal where Sample: AdditiveArithmetic {
     public func mixed(with other: Self, starting instant: Rational) throws(Error) -> Self {
         guard let tick = rate.index(at: instant).exactly(Int.self) else { throw .count }
         guard tick < 0 else { return try mixed(with: other, at: Ordinal(UInt(tick))) }
-        let skipped = Swift.min(-tick, other.long)
-        let rest = try other.cropped(from: Ordinal(UInt(skipped)), count: Cardinal(UInt(other.long - skipped)))
+        let skipped = tick < -other.long ? other.long : -tick
+        let rest = try other.cropped(
+            from: Ordinal(UInt(bitPattern: skipped)),
+            count: Cardinal(UInt(bitPattern: other.long - skipped))
+        )
         return try mixed(with: rest, at: Ordinal.zero)
     }
 }

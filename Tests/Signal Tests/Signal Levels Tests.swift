@@ -32,14 +32,14 @@ extension `Signal Tests` {
             let levels = try Self.sound().levels(every: 10)
             #expect(levels.channels == 1 && levels.count == 300)
             #expect(levels.rate == (try Rate(Integer(100))))
-            #expect(abs(levels.channel(0)[0] - 0.5) < 1e-6 && levels.channel(0)[150] == 0)
+            #expect(try abs(levels.channel(0)[0] - 0.5) < 1e-6 && levels.channel(0)[150] == 0)
         }
 
         @Test
         func `An onset is the instant where the level rises most near the instant asked`() throws {
             let rate = try Rate(Integer(48_000))
             let step = try Signal<Double>(rate: rate, channels: [(0..<48_000).map { $0 < 24_480 ? 0.0 : 0.5 }])
-            let levels = step.levels(every: 480)
+            let levels = try step.levels(every: 480)
             let reach = try Rational(numerator: 1, denominator: 10)
             #expect(levels.onset(near: .half, within: reach) == (try Rational(numerator: 51, denominator: 100)))
             #expect(levels.onset(near: try Rational(numerator: 9, denominator: 10), within: reach) == nil)
@@ -56,8 +56,8 @@ extension `Signal Tests` {
             }
             let mine = try tone(quietFrom: 64_000)
             let theirs = try tone(quietFrom: 96_000)
-            let all = mine.level(over: theirs, from: 100, to: 2000, every: 4800)
-            let near = mine.level(over: theirs, from: 100, to: 2000, every: 4800, within: 20)
+            let all = try mine.level(over: theirs, from: 100, to: 2000, every: 4800)
+            let near = try mine.level(over: theirs, from: 100, to: 2000, every: 4800, within: 20)
             #expect(try abs(#require(all[18]).value - -60) < 1)
             #expect(near[18] == nil)
             #expect(try abs(#require(near[5]).value) < 0.1)

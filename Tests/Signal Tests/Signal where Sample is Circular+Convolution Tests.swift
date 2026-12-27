@@ -79,8 +79,8 @@ struct `Signal where Sample is Circular+Convolution Tests` {
         let both = try signal.convolved(with: kernel)
         let one = try signal.convolved(with: alone(kernel, 0))
         for channel in [0, 1] as [Ordinal] {
-            #expect(both.channel(channel) == (try alone(signal, channel).convolved(with: alone(kernel, channel)).samples))
-            #expect(one.channel(channel) == (try alone(signal, channel).convolved(with: alone(kernel, 0)).samples))
+            #expect(try both.channel(channel) == (try alone(signal, channel).convolved(with: alone(kernel, channel)).samples))
+            #expect(try one.channel(channel) == (try alone(signal, channel).convolved(with: alone(kernel, 0)).samples))
         }
     }
 

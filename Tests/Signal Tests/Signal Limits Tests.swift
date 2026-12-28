@@ -1,4 +1,5 @@
 import Numeric
+import Random
 import Rational
 import Signal
 import Testing
@@ -29,7 +30,7 @@ extension `Signal Tests` {
         @Test
         func `A count no array can hold is refused`() throws {
             let rate = try Rate(1000)
-            var generator = Seeded(state: 1)
+            var generator = Random.Splitmix64(seed: 1)
             #expect(throws: Signal<Int>.Error.count) { try Signal(rate: rate, channels: 1, count: Self.beyond, repeating: 0) }
             #expect(throws: Signal<Int>.Error.count) { try Signal(rate: rate, channels: 3, count: Cardinal(UInt(Int.max) / 2), repeating: 0) }
             #expect(throws: Signal<Int>.Error.count) { try Signal(rate: rate, channels: 1, count: Self.beyond) { _, _ in 0 } }

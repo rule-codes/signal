@@ -1,21 +1,11 @@
 import Numeric
 import Pitch
+import Random
 import Rational
 import Signal
 import Testing
 
 extension `Signal Tests` {
-    struct Seeded: RandomNumberGenerator {
-        var state: UInt64
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9e37_79b9_7f4a_7c15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xbf58_476d_1ce4_e5b9
-            z = (z ^ (z >> 27)) &* 0x94d0_49bb_1331_11eb
-            return z ^ (z >> 31)
-        }
-    }
 
     static func constant(_ value: Double, count: Int, rate: Int = 1_000) throws(Signal<Double>.Error) -> Signal<Double> {
         let hertz: Rate
@@ -32,22 +22,22 @@ extension `Signal Tests` {
         @Test
         func `Noise from the same seed is the same noise, and lies from -1 up to but not at 1`() throws {
             let rate = try Rate(Integer(48_000))
-            var first = Seeded(state: 7)
-            var second = Seeded(state: 7)
+            var first = Random.Splitmix64(seed: 7)
+            var second = Random.Splitmix64(seed: 7)
             let one = try Signal<Float>.noise(rate: rate, channels: 2, count: 4_800, using: &first)
             let other = try Signal<Float>.noise(rate: rate, channels: 2, count: 4_800, using: &second)
             #expect(one == other)
             #expect(one.samples.allSatisfy { $0 >= -1 && $0 < 1 })
             #expect(one.channels == 2 && one.count == 4_800)
             #expect(try one.channel(0) != one.channel(1))
-            var third = Seeded(state: 8)
+            var third = Random.Splitmix64(seed: 8)
             #expect(try Signal<Float>.noise(rate: rate, channels: 2, count: 4_800, using: &third) != one)
             #expect(throws: Signal<Float>.Error.channels) { try Signal<Float>.noise(rate: rate, channels: 0, count: 1, using: &first) }
         }
 
         @Test
         func `Noise is centred: its mean is near zero and its root mean square near one over root three`() throws {
-            var generator = Seeded(state: 1)
+            var generator = Random.Splitmix64(seed: 1)
             let noise = try Signal<Double>.noise(rate: try Rate(Integer(48_000)), channels: 1, count: 48_000, using: &generator)
             #expect(abs(noise.samples.reduce(0, +) / 48_000) < 0.01)
             #expect(abs(noise.rootMeanSquare - 1 / 3.0.squareRoot()) < 0.01)

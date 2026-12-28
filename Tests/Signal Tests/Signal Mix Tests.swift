@@ -1,3 +1,4 @@
+import Random
 import Rational
 import Signal
 import Testing
@@ -82,8 +83,8 @@ extension `Signal Tests` {
         @Test
         func `A room's tone is seeded noise at its level, and a mix lays it only when it has a room`() throws {
             let rate = try Rate(Integer(48_000))
-            var first = `Signal Tests`.Seeded(state: 3)
-            var second = `Signal Tests`.Seeded(state: 3)
+            var first = Random.Splitmix64(seed: 3)
+            var second = Random.Splitmix64(seed: 3)
             let room = Signal<Float>.Room(level: -58)
             let tone = try room.tone(rate: rate, channels: 2, count: 48_000, using: &first)
             #expect(tone == (try room.tone(rate: rate, channels: 2, count: 48_000, using: &second)))

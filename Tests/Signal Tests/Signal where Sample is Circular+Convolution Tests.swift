@@ -1,4 +1,5 @@
 import Numeric
+import Random
 import Rational
 import Signal
 import Testing
@@ -6,7 +7,7 @@ import Testing
 @Suite
 struct `Signal where Sample is Circular+Convolution Tests` {
     static func noise(_ count: Int, channels: Cardinal = 1, seed: UInt64) throws -> Signal<Double> {
-        var generator = `Signal Tests`.Seeded(state: seed)
+        var generator = Random.Splitmix64(seed: seed)
         return try .noise(rate: Rate(Integer(48_000)), channels: channels, count: Cardinal(UInt(count)), using: &generator)
     }
 

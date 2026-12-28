@@ -1,4 +1,5 @@
 import Numeric
+import Random
 import Rational
 import Signal
 import Testing
@@ -121,7 +122,7 @@ extension `Signal Tests` {
 
         @Test
         func `A room of no ticks is silent`() throws {
-            var generator = Seeded(state: 1)
+            var generator = Random.Splitmix64(seed: 1)
             #expect(try Signal<Double>.Room().tone(rate: Rate(1000), channels: 2, count: 0, using: &generator).isEmpty)
         }
 

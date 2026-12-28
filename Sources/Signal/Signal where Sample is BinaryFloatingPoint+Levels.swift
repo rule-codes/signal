@@ -41,7 +41,7 @@ extension Signal where Sample: BinaryFloatingPoint {
     public func onset(near instant: Rational, within reach: Rational) -> Rational? {
         let mean = rows { $0.reduce(0.0) { $0 + Double($1) } / Double(wide) }
         let first = Swift.max(1, rate.index(at: instant - reach).clamped(Int.self))
-        let last = Swift.min(mean.count - 1, rate.started(before: instant + reach).clamped(Int.self))
+        let last = Swift.min(mean.endIndex - 1, rate.started(before: instant + reach).clamped(Int.self))
         guard first <= last else { return nil }
         var most = 0.0
         var rising: Int?

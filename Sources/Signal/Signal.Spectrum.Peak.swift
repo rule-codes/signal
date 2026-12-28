@@ -18,7 +18,7 @@ extension Signal.Spectrum {
     public func peaks(strongest count: Cardinal, above floor: Signal.Decibel? = nil) -> [Peak] {
         let width = frequency(of: 1)
         var found: [Peak] = []
-        for bin in levels.indices where bin > 0 && bin < levels.count - 1 {
+        for bin in levels.indices where bin > 0 && bin < levels.endIndex - 1 {
             let (left, centre, right) = (levels[bin - 1].value, levels[bin].value, levels[bin + 1].value)
             guard centre > left, centre >= right else { continue }
             let bend = left - (centre + centre) + right

@@ -44,6 +44,7 @@ let package = Package(
                 .product(name: "Pitch", package: "pitch"),
                 .product(name: "Rational", package: "rational"),
                 .product(name: "Random", package: "random"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

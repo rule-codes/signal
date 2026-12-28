@@ -44,7 +44,7 @@ extension Signal where Sample: BinaryFloatingPoint {
             after[next] = lowest
         }
         for (tick, ahead) in after.enumerated() where tick < least.count {
-            let last = Swift.min(least.count - 1, tick + span)
+            let last = Swift.min(least.endIndex - 1, tick + span)
             least[tick] = last / window == tick / window ? ahead : Swift.min(ahead, least[last])
         }
         let whole: Sample = 1

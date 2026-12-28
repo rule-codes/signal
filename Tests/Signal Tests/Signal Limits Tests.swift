@@ -2,6 +2,7 @@ import Numeric
 import Random
 import Rational
 import Signal
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 extension `Signal Tests` {
@@ -253,7 +254,7 @@ extension `Signal Tests` {
             #expect(track.count == 1 && track[0].value < -179)
         }
 
-        @Test
+        @Test(.hang)
         func `The sum and the product of whole samples stop the program one past the largest`() async throws {
             let most = try Signal(rate: Rate(1000), channels: 1, samples: [Int.max])
             let nothing = try Signal(rate: Rate(1000), channels: 1, samples: [0])

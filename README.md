@@ -4,12 +4,16 @@ Use this package when you hold a stretch of samples taken at a steady rate: a so
 
 Class: atom.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/signal", branch: "main")`
 - `.product(name: "Signal", package: "signal")`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
@@ -45,6 +49,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Signal.Slips` (struct)
 - `Signal.Spectrogram` (struct)
 - `Signal.Spectrum` (struct)
+- `Signal.Spectrum.Peak` (struct)
 - `Signal.Spectrum.Series` (struct)
 - `Signal.Unrest` (struct)
 - `Signal.Vibrato` (struct)

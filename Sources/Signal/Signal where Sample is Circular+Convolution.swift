@@ -29,7 +29,7 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
         var values = [Sample](repeating: 0, count: long + other.long - 1)
         for channel in 0..<wide {
             let sums = try Self.convolution(column(channel), other.column(channel).reversed())
-            for (index, sum) in Swift.zip(values.indices, sums) { values[index] += sum }
+            for (index, sum) in sums.enumerated() where index < values.count { values[index] += sum }
         }
         return Correlation(rate: rate, lead: Cardinal(UInt(bitPattern: other.long - 1)), values: values)
     }

@@ -169,14 +169,14 @@
   },
   {
     "place": "Sources/Signal/Signal where Sample is BinaryFloatingPoint.swift averaged index",
-    "digest": "84d5c59c866468ea-13899785a35f8eb5",
+    "digest": "84d5c59c866468ea-dc8b93876bfe0cff",
     "claim": "safe",
     "reason": "The start comes from `places(of: 0)`, a multiple of wide below storage.count. Every initializer of Signal keeps storage.count a multiple of wide, so a whole row follows.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is BinaryFloatingPoint.swift averaged arithmetic",
-    "digest": "3e991149485dbf9f-13899785a35f8eb5",
+    "digest": "3e991149485dbf9f-dc8b93876bfe0cff",
     "claim": "safe",
     "reason": "The start comes from `places(of: 0)`, a multiple of wide below storage.count, which is a multiple of wide: the sum is at most storage.count.",
     "writer": 9849
@@ -253,119 +253,112 @@
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift correlated precondition",
-    "digest": "17355e851aa6c7d5-a2804cc58679532e",
+    "digest": "faa25c9a1efca8c1-a2804cc58679532e",
     "claim": "safe",
     "reason": "The guard above has returned where one of the signals is empty, so both hold a tick at least and the count is 1 or more.",
     "writer": 9849
   },
   {
-    "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift correlated index",
-    "digest": "5f999813d9d886f5-a2804cc58679532e",
-    "claim": "safe",
-    "reason": "The index comes from values.indices in this line, and values keeps its length.",
-    "writer": 9849
-  },
-  {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift summed precondition",
-    "digest": "15b6553ac6b9f89c-eea2abe0975df913",
+    "digest": "15b6553ac6b9f89c-650f5c67fed87b5e",
     "claim": "safe",
     "reason": "`convolution(_:_:)` is the only caller. It gets columns of signals that `convolved` and `correlated` have found not empty, so both counts are 1 or more.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift summed index",
-    "digest": "f81efecf43f9c27a-eea2abe0975df913",
+    "digest": "f81efecf43f9c27a-650f5c67fed87b5e",
     "claim": "safe",
     "reason": "offset is an index of short and tick one of long, so their sum is at most short.count + long.count - 2, and result has long.count + short.count - 1 elements.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed arithmetic",
-    "digest": "8f562927889667a8-6dfe8b8308b7e2bf",
+    "digest": "8f562927889667a8-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "The condition of the loop keeps size below whole, the length of two arrays in memory less one, whose elements take two bytes or more: twice that fits.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed arithmetic",
-    "digest": "a9a1990e5bb76730-6dfe8b8308b7e2bf",
+    "digest": "a9a1990e5bb76730-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "The loop above ends with size at least the smaller of whole and 4 * short.count, and whole is long.count + short.count - 1 with long not empty: both are at least short.count.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed precondition",
-    "digest": "476b65a0bf7fdd3b-6dfe8b8308b7e2bf",
+    "digest": "476b65a0bf7fdd3b-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`step` is spare + 1, and spare is size - short.count, which the loop above keeps at 0 or more: the step of the stride is 2 or more.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed arithmetic",
-    "digest": "aadfb9d38515ddaf-6dfe8b8308b7e2bf",
+    "digest": "aadfb9d38515ddaf-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`step` is at most size, and the loop that makes size stops once it reaches whole, so size is below twice the length of two arrays in memory: its double fits.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed arithmetic",
-    "digest": "9e4b5c890d2a89d3-6dfe8b8308b7e2bf",
+    "digest": "9e4b5c890d2a89d3-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`start` is below long.count, by the stride, and step is at most size, which is below twice the length of two arrays in memory.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed range",
-    "digest": "bb256264f38cc9c8-6dfe8b8308b7e2bf",
+    "digest": "bb256264f38cc9c8-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`start` is below long.count, by the stride of the outer loop, and below middle, which is start + step with step at 1 or more.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed arithmetic",
-    "digest": "a87f0512a5a7aa14-6dfe8b8308b7e2bf",
+    "digest": "a87f0512a5a7aa14-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`tick` is below long.count, by the range of this loop, and step is at most size, which is below twice the length of two arrays in memory.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed index",
-    "digest": "55c4d626092044b6-6dfe8b8308b7e2bf",
+    "digest": "55c4d626092044b6-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "The range of this loop runs from start, which is 0 or more, up to at most long.count and not to it.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed index",
-    "digest": "654f41c5df398658-6dfe8b8308b7e2bf",
+    "digest": "654f41c5df398658-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "This side of the line runs only for `next < long.count`, and next is tick + step, neither of them negative.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed precondition",
-    "digest": "3f0b7fd02c6bb314-6dfe8b8308b7e2bf",
+    "digest": "3f0b7fd02c6bb314-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`start` comes from the stride of the outer loop, which begins at 0 and goes up.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed index",
-    "digest": "945c9663e2d57737-6dfe8b8308b7e2bf",
+    "digest": "945c9663e2d57737-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "The index comes from result.indices in this line, for the real half of the block, and result keeps its length.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed precondition",
-    "digest": "e4c2774c18eacc33-6dfe8b8308b7e2bf",
+    "digest": "e4c2774c18eacc33-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "`middle` is start + step: start comes from a stride that begins at 0, and step is 1 or more.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Convolution.swift transformed index",
-    "digest": "5172fdb1c09da45b-6dfe8b8308b7e2bf",
+    "digest": "5172fdb1c09da45b-5d8ee0cb4462a446",
     "claim": "safe",
     "reason": "The index comes from result.indices in this line, for the imaginary half of the block, and result keeps its length.",
     "writer": 9849
@@ -375,13 +368,6 @@
     "digest": "d508b378ba9f57c2-6d4a204db4ea4a7f",
     "claim": "safe",
     "reason": "`start` stays at most long, since the condition held before the last step and best is at most longest; longest is at most long + 1, or 2, by `ticks(_:)`. All are counts of ticks that an array holds.",
-    "writer": 9849
-  },
-  {
-    "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift speaking range",
-    "digest": "7196258187405d41-6d4a204db4ea4a7f",
-    "claim": "safe",
-    "reason": "`longest` is made two lines on as Swift.max(shortest, …), so it is never below shortest.",
     "writer": 9849
   },
   {
@@ -449,14 +435,14 @@
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift octaves precondition",
-    "digest": "bcd4b3abe06f3141-b7d03fd10fb2aca4",
+    "digest": "36fa8de3bbd18c86-b7d03fd10fb2aca4",
     "claim": "safe",
     "reason": "`half` is length / 2, and length starts at 8192 and is halved only while it is above 2, so half is at least 1.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift octaves precondition",
-    "digest": "77af4fa9474ad7c5-b7d03fd10fb2aca4",
+    "digest": "68ecbc1d2b649611-b7d03fd10fb2aca4",
     "claim": "safe",
     "reason": "`half` is length / 2, and length lies in 2...8192 by the loop that halves it.",
     "writer": 9849
@@ -505,91 +491,84 @@
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation arithmetic",
-    "digest": "91a4f5a462f1d2cd-a0c1386bb6a996fd",
+    "digest": "c0b84035c546fe9a-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "The condition of the loop keeps length at most long, or at its first value 1024, before it is doubled; long is a count of ticks that an array holds.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation index",
-    "digest": "243bf27d3dbde87a-a0c1386bb6a996fd",
+    "digest": "8d8b8f54d8ef4655-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`low` is at least 1 and `high` at most levels.count - 2, by the two lines that make them, and bin runs over low...high.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation index",
-    "digest": "3bb9820cefcb16ec-a0c1386bb6a996fd",
+    "digest": "493fd7c7cf18bb49-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`loudest` starts at low and only takes values of low...high, with low at least 1 and high at most levels.count - 2. The place where a louder bin is looked for.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation index",
-    "digest": "fa3b4c40e6e63501-a0c1386bb6a996fd",
+    "digest": "fe0d5aba4d3ec883-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`loudest` lies in low...high, and low is at least 1 by the line that makes it, so the bin before it exists.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation arithmetic",
-    "digest": "0fef98cf7434dc7f-a0c1386bb6a996fd",
+    "digest": "bd7226e2f1688110-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`loudest` lies in low...high, and low is at least 1 by the line that makes it.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation index",
-    "digest": "0a8f4267e67d9934-a0c1386bb6a996fd",
+    "digest": "0444cc1a8ed2975e-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`loudest` lies in low...high, with low at least 1 and high at most levels.count - 2. The place where the peak is read.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation index",
-    "digest": "f714050892120956-a0c1386bb6a996fd",
+    "digest": "aa0c9b007f959eb5-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`loudest` lies in low...high, and high is at most levels.count - 2 by the line that makes it, so the bin after it exists.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift intonation arithmetic",
-    "digest": "d985fc7557eefa0f-a0c1386bb6a996fd",
+    "digest": "c02639878c083d3c-a0c1386bb6a996fd",
     "claim": "safe",
     "reason": "`loudest` lies in low...high, and high is at most levels.count - 2 by the line that makes it.",
     "writer": 9849
   },
   {
-    "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift loudness precondition",
-    "digest": "343123f9c25ec20d-0116d17dfe1c4966",
-    "claim": "safe",
-    "reason": "Every caller hands over a step of 1 or more: unrest and dip take it from `stretch(_:)`, and ending hands over Swift.max(1, width / 2) and 1.",
-    "writer": 9849
-  },
-  {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift loudness arithmetic",
-    "digest": "72fe89deaa918da5-0116d17dfe1c4966",
+    "digest": "72fe89deaa918da5-5ac760daba71d580",
     "claim": "safe",
     "reason": "Every caller takes the centres from `tick(at:)`, in 0...long, or as dip from a span that its guard keeps inside the signal, and width from `stretch(_:)`, in 1...long + 1.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift loudness arithmetic",
-    "digest": "5ffeea35b1e9bb01-0116d17dfe1c4966",
+    "digest": "5ffeea35b1e9bb01-5ac760daba71d580",
     "claim": "safe",
     "reason": "`low` is at most the centre, which every caller keeps at most long, and width is at most long + 1 by `stretch(_:)`.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift sum index",
-    "digest": "e188d8ecd19e036a-24c0cfcd090e89e0",
+    "digest": "e188d8ecd19e036a-9ed35c14a0b5a4de",
     "claim": "safe",
     "reason": "loudness tests high < squares.count before the call. slips hands over top, at most energy.count, or the end of a share that its guard keeps at most last, which is at most long. `running(_:)` gives one sum more than there are values.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift sum index",
-    "digest": "2c3849910a73f957-24c0cfcd090e89e0",
+    "digest": "2c3849910a73f957-9ed35c14a0b5a4de",
     "claim": "safe",
     "reason": "loudness tests low >= 0 before the call. slips hands over a low made with Swift.max(0, …), or the begin of a share, which is at least first, 0 or more. In each case low is at most high, which is an index.",
     "writer": 9849
@@ -610,37 +589,30 @@
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Measures.swift percentile index",
-    "digest": "fabe6ca2043529be-71b9eac24c7be722",
+    "digest": "fabe6ca2043529be-bedb49fff1afba44",
     "claim": "safe",
     "reason": "The guard above gives below in 0..<sorted.count, and above is the smaller of below + 1 and the last index.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Spectrum.swift spectrum index",
-    "digest": "84f63e0c0971a749-ed1d2ce2f9758bb8",
+    "digest": "6769dde9ba64954f-ed1d2ce2f9758bb8",
     "claim": "safe",
     "reason": "`frames(centres:count:window:)` maps the centres it is given to one spectrum each, or throws, and this call gives it one centre.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Spectrum.swift frames arithmetic",
-    "digest": "e10c4f6a441b80c4-345b2e14e7915ffe",
+    "digest": "41c5e3f652db8c31-218f77b9317580d0",
     "claim": "safe",
     "reason": "spectrum and spectrogram have a guard that keeps each centre at 0 or more, and octaves and intonation stride from half a frame or later. The sum is of the counts of two arrays in memory.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal where Sample is Circular+Spectrum.swift frames arithmetic",
-    "digest": "ee3812ca38bf9a7d-345b2e14e7915ffe",
+    "digest": "f98072cf885ffa89-218f77b9317580d0",
     "claim": "safe",
     "reason": "`first` is at most mono.count + weights.count, by the line before, and offset an index of weights: the counts of arrays in memory.",
-    "writer": 9849
-  },
-  {
-    "place": "Sources/Signal/Signal where Sample is Circular+Spectrum.swift frames index",
-    "digest": "9d3a3fa5ea270628-345b2e14e7915ffe",
-    "claim": "safe",
-    "reason": "`offset` comes from weights.indices, which this closure maps.",
     "writer": 9849
   },
   {
@@ -708,13 +680,6 @@
   },
   {
     "place": "Sources/Signal/Signal.Bus.swift lay index",
-    "digest": "5c7f96254a3778e0-c0b9701448a00b23",
-    "claim": "safe",
-    "reason": "index runs from first, 0 or more by Swift.max, up to last, at most samples.count by Swift.min.",
-    "writer": 9849
-  },
-  {
-    "place": "Sources/Signal/Signal.Bus.swift lay index",
     "digest": "9a9b49038095984c-c0b9701448a00b23",
     "claim": "safe",
     "reason": "index is at least first, which is -start or more, and below last, at most left.count - start. right is as long as left: the initializer makes both with the same count, and lay only writes elements.",
@@ -725,13 +690,6 @@
     "digest": "2bed6854940c585b-e967fc061e1a7c11",
     "claim": "safe",
     "reason": "bin is an index of first.levels, and the guard above returns nil unless every frame has as many levels as the first.",
-    "writer": 9849
-  },
-  {
-    "place": "Sources/Signal/Signal.Spectrogram.swift track arithmetic",
-    "digest": "85700e9d5cd7329e-790528f8a62c2086",
-    "claim": "safe",
-    "reason": "`bin(from:)` ends in Swift.min(…, levels.count), so one more is at most the length of an array in memory plus one.",
     "writer": 9849
   },
   {
@@ -820,21 +778,21 @@
   },
   {
     "place": "Sources/Signal/Signal.swift rows index",
-    "digest": "94eb4336319b23d1-d6f31575af6c1d98",
+    "digest": "94eb4336319b23d1-5d387c1883543792",
     "claim": "safe",
     "reason": "The start comes from `places(of: 0)`, a multiple of wide below storage.count. Every initializer of Signal keeps storage.count a multiple of wide, so a whole row follows.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal.swift rows arithmetic",
-    "digest": "ecdbdb192ff1c760-d6f31575af6c1d98",
+    "digest": "ecdbdb192ff1c760-5d387c1883543792",
     "claim": "safe",
     "reason": "The start comes from `places(of: 0)`, a multiple of wide below storage.count, which is a multiple of wide: the sum is at most storage.count.",
     "writer": 9849
   },
   {
     "place": "Sources/Signal/Signal.swift column index",
-    "digest": "55535c4be8bc4c05-e4e06f3a1bd4bcf6",
+    "digest": "55535c4be8bc4c05-dc18fd4aa8878afb",
     "claim": "safe",
     "reason": "The index comes from `places(of:)`, a stride from the offset up to storage.count and not to it. Every caller gives an offset of 0 or more: 0, a channel of 0..<wide, or the one that channel(_:) has compared.",
     "writer": 9849

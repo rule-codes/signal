@@ -39,9 +39,9 @@ extension Signal where Sample: BinaryFloatingPoint & Trigonometry.Circular & Sen
             let transform = try Fourier.Transform<Sample>(count: count)
             return try centres.map { (centre: Int) throws(Fourier.Error) -> Spectrum in
                 let first = Swift.min(centre, mono.count + weights.count) - weights.count / 2
-                let frame = weights.indices.map { offset in
+                let frame = weights.enumerated().map { offset, weight in
                     let tick = first + offset
-                    return tick >= 0 && tick < mono.count ? mono[tick] * weights[offset] : 0
+                    return tick >= 0 && tick < mono.count ? mono[tick] * weight : 0
                 }
                 let levels = try transform.forward(real: frame).map { bin in
                     Decibel(Sample(Self.decibels(Double(bin.magnitude().value * scale))))

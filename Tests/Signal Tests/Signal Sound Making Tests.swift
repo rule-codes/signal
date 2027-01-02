@@ -178,7 +178,7 @@ extension `Signal Tests` {
             let bed = try `Signal Tests`.constant(0, count: 10)
             let cue = try `Signal Tests`.constant(1, count: 3)
             let instant = try Rational(numerator: 37, denominator: 10_000)
-            #expect(try bed.mixed(with: cue, starting: instant) == bed.mixed(with: cue, at: Ordinal(UInt(3))))
+            #expect(try bed.mixed(with: cue, starting: instant) == bed.mixed(with: cue, at: Ordinal(3)))
             #expect(rate.index(at: instant) == 3)
         }
 

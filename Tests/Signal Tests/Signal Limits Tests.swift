@@ -148,12 +148,12 @@ extension `Signal Tests` {
             #expect(try signal.spectrum(at: 0, count: 16, window: .hann).levels.count == 9)
             let past = try signal.spectrum(at: Ordinal(UInt(Int.max)), count: 16, window: .hann)
             #expect(past.levels.count == 9 && past.levels.allSatisfy { $0.value < -179 })
-            #expect(throws: Signal<Double>.Error.bounds) { try signal.spectrum(at: Ordinal(UInt.max), count: 16, window: .hann) }
+            #expect(throws: Signal<Double>.Error.bounds) { try signal.spectrum(at: Ordinal.max, count: 16, window: .hann) }
             #expect(throws: Signal<Double>.Error.bounds) {
-                try signal.spectrogram(from: Ordinal(UInt.max), to: 5, hop: 1, count: 16, window: .hann)
+                try signal.spectrogram(from: Ordinal.max, to: 5, hop: 1, count: 16, window: .hann)
             }
             #expect(throws: Signal<Double>.Error.bounds) {
-                try signal.spectrogram(from: 0, to: Ordinal(UInt.max), hop: 1, count: 16, window: .hann)
+                try signal.spectrogram(from: 0, to: Ordinal.max, hop: 1, count: 16, window: .hann)
             }
             #expect(throws: Signal<Double>.Error.count) { try signal.spectrogram(from: 0, to: 5, hop: 0, count: 16, window: .hann) }
             #expect(throws: Signal<Double>.Error.count) { try signal.spectrogram(from: 0, to: 5, hop: 1, count: 0, window: .hann) }

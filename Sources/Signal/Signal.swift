@@ -99,7 +99,7 @@ extension Signal {
     public init(rate: Rate, channels: [[Sample]]) throws(Error) {
         guard let first = channels.first else { throw .channels }
         guard channels.allSatisfy({ $0.count == first.count }) else { throw .count }
-        let shape = try Self.shape(channels: Cardinal(UInt(bitPattern: channels.count)), count: Cardinal(UInt(bitPattern: first.count)))
+        let shape = try Self.shape(channels: Cardinal(counting: channels), count: Cardinal(UInt(bitPattern: first.count)))
         var storage: [Sample] = []
         storage.reserveCapacity(shape.total)
         for tick in first.indices {

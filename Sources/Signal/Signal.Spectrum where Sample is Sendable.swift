@@ -29,7 +29,7 @@ extension Signal.Spectrum where Sample: Sendable {
                     let bend = left - (centre + centre) + right
                     if bend < 0 { located += (left - right) / (bend + bend) * width }
                 }
-                let around = levels[bin(from: guess - fundamental / 2)..<bin(from: guess + fundamental / 2)].map(\.value)
+                let around = levels[bin(from: guess - fundamental / 2)..<bin(from: guess + fundamental / 2)].map({ $0.value })
                 if let median = Statistics.Batch(around).median, levels[peak].value > median + margin {
                     standing = true
                     clearPartials.append((number, located))
